@@ -122,6 +122,13 @@ PNCP_PAUSA = 0.15        # segundos entre chamadas ao PNCP (por thread)
 PNCP_THREADS = 4
 BRASILAPI_PAUSA = 1.5    # BrasilAPI é gratuita: ~40 consultas/min
 BRASILAPI_CACHE_DIAS = 90
+# A BrasilAPI não devolve e-mail. Estas duas fontes gratuitas devolvem o e-mail cadastrado na Receita
+# e são consultadas em paralelo (cada uma no seu limite por minuto). Cache igual ao da BrasilAPI.
+EMAIL_FONTES = {
+    "CNPJá": ("https://open.cnpja.com/office/{}", 12.5),      # 5 consultas/min
+    "CNPJ.ws": ("https://publica.cnpj.ws/cnpj/{}", 20.5),     # 3 consultas/min
+}
+EMAIL_MAX_MINUTOS = 150   # teto por rodada; o que sobrar fica para a semana seguinte
 
 PASTA = Path(__file__).resolve().parent
 DB_PATH = PASTA / "pncp.db"
@@ -284,6 +291,8 @@ CREATE TABLE IF NOT EXISTS editais (
     abertura TEXT, encerramento TEXT, link TEXT, primeira_rodada INTEGER, ultima_rodada INTEGER);
 CREATE TABLE IF NOT EXISTS empresas (
     cnpj TEXT PRIMARY KEY, dados TEXT, consultado_em TEXT, ok INTEGER);
+CREATE TABLE IF NOT EXISTS emails (
+    cnpj TEXT PRIMARY KEY, emails TEXT, fonte TEXT, consultado_em TEXT, ok INTEGER);
 """
 
 
@@ -586,6 +595,105 @@ def contatos(db, http, cnpjs):
     return out
 
 
+EMAIL_GRATUITOS = re.compile(r"@(gmail|hotmail|outlook|live|yahoo|bol|uol|terra|ig|icloud|msn)\.")
+EMAIL_CONTADOR = re.compile(r"contab|contador|escritorio|assessoria|consultoria")
+
+
+def tipo_email(endereco, dono=None):
+    """Classifica o e-mail para a equipe saber o que esperar ao escrever."""
+    if EMAIL_CONTADOR.search(endereco):
+        return "provável contador"
+    if dono == "PERSONAL" or EMAIL_GRATUITOS.search(endereco):
+        return "pessoal"
+    return "empresa"
+
+
+def _extrai_emails(fonte, d):
+    if not isinstance(d, dict):
+        return None
+    if fonte == "CNPJá":
+        lista = [(x.get("address"), x.get("ownership")) for x in d.get("emails") or []]
+    else:
+        est = d.get("estabelecimento") or {}
+        lista = [(est.get("email"), None)]
+    out = []
+    for end, dono in lista:
+        end = (end or "").strip().lower()
+        if "@" in end and end not in [o["email"] for o in out]:
+            out.append({"email": end, "tipo": tipo_email(end, dono)})
+    return out
+
+
+def _grava_emails(db, lote):
+    agora = datetime.now().isoformat(timespec="seconds")
+    for c, em, fonte in lote:
+        db.execute("INSERT OR REPLACE INTO emails VALUES (?,?,?,?,?)",
+                   (c, json.dumps(em or [], ensure_ascii=False), fonte, agora, int(em is not None)))
+    db.commit()
+
+
+def busca_emails(db, cnpjs):
+    """Consulta e-mails nas duas fontes ao mesmo tempo, na ordem do ranking. Nunca derruba a rodada."""
+    limite = (datetime.now() - timedelta(days=BRASILAPI_CACHE_DIAS)).isoformat()
+    falta = [c for c in cnpjs
+             if not db.execute("SELECT 1 FROM emails WHERE cnpj=? AND ok=1 AND consultado_em>=?",
+                               (c, limite)).fetchone()]
+    log.info("== E-mails (CNPJá + CNPJ.ws): %d CNPJs, %d a consultar (resto em cache)", len(cnpjs), len(falta))
+    cont = {"consultas": 0, "falhas": 0, "pendentes": 0}
+    if not falta:
+        return cont
+    fila, trava = list(falta), threading.Lock()
+    prazo = time.monotonic() + EMAIL_MAX_MINUTOS * 60
+    res = []
+
+    def trabalha(fonte, url, pausa):
+        http = Http(pausa, tentativas_conexao=4, tentativas_http=4)
+        while time.monotonic() < prazo:
+            with trava:
+                if not fila:
+                    return
+                c = fila.pop(0)
+            em = _extrai_emails(fonte, http.get_json(url.format(c)))
+            with trava:
+                cont["consultas"] += 1
+                cont["falhas"] += em is None
+                res.append((c, em, fonte))
+
+    ts = [threading.Thread(target=trabalha, args=(f, u, p), daemon=True) for f, (u, p) in EMAIL_FONTES.items()]
+    for t in ts:
+        t.start()
+    feitos = 0
+    while any(t.is_alive() for t in ts):
+        time.sleep(5)
+        with trava:
+            lote, res[:] = res[:], []
+        if lote:
+            _grava_emails(db, lote)
+            antes, feitos = feitos, feitos + len(lote)
+            if feitos // 25 != antes // 25:
+                log.info("  e-mails %d/%d", feitos, len(falta))
+    _grava_emails(db, res)
+    cont["pendentes"] = len(fila)
+    if fila:
+        log.info("  Teto de %d min atingido: %d CNPJs ficam para a próxima rodada.", EMAIL_MAX_MINUTOS, len(fila))
+    return cont
+
+
+def junta_emails(db, empresas):
+    """Coloca os e-mails do cache dentro dos dados de cada empresa (campo 'emails')."""
+    for row in db.execute("SELECT cnpj, emails FROM emails WHERE ok=1"):
+        if empresas.get(row["cnpj"]) is not None:
+            empresas[row["cnpj"]]["emails"] = json.loads(row["emails"] or "[]")
+    return empresas
+
+
+def emails_de(emp):
+    lista = emp.get("emails") or []
+    if not lista and emp.get("email"):
+        lista = [{"email": emp["email"].lower(), "tipo": tipo_email(emp["email"].lower())}]
+    return lista
+
+
 def fone(s):
     s = re.sub(r"\D", "", s or "")
     if len(s) == 10:
@@ -693,21 +801,23 @@ def gera_excel(caminho, ranking, linhas, empresas, editais, rodada, primeira, re
     for e in ranking:
         emp = empresas.get(e["cnpj"])
         if not emp:
-            ct.append([fmt_cnpj(e["cnpj"]), e["nome"], "", "", "", "", "", "", "", "", "BrasilAPI sem dados"])
+            ct.append([fmt_cnpj(e["cnpj"]), e["nome"], "", "", "", "", "", "", "", "", "", "BrasilAPI sem dados"])
             continue
         socios = "; ".join(f'{s.get("nome_socio")} ({s.get("qualificacao_socio")})' for s in emp.get("qsa") or [])
         fones = " / ".join(x for x in (fone(emp.get("ddd_telefone_1")), fone(emp.get("ddd_telefone_2"))) if x)
+        mails = emails_de(emp)
         ct.append([fmt_cnpj(e["cnpj"]), emp.get("razao_social"), emp.get("nome_fantasia") or "", fones,
-                   (emp.get("email") or "").lower(), f'{emp.get("municipio") or ""}/{emp.get("uf") or ""}',
+                   "; ".join(m["email"] for m in mails), "; ".join(sorted({m["tipo"] for m in mails})),
+                   f'{emp.get("municipio") or ""}/{emp.get("uf") or ""}',
                    socios, emp.get("descricao_situacao_cadastral") or "", emp.get("porte") or "",
                    emp.get("cnae_fiscal_descricao") or "", ""])
     aba(wb, "2. Contatos",
         [("CNPJ", None), ("Razão social", None), ("Nome fantasia", None), ("Telefone", None), ("E-mail", None),
-         ("Município-sede", None), ("Sócios", None), ("Situação", None), ("Porte", None), ("Atividade principal", None),
+         ("Tipo do e-mail", None), ("Município-sede", None), ("Sócios", None), ("Situação", None), ("Porte", None), ("Atividade principal", None),
          ("Obs.", None)],
-        ct, larguras=[20, 40, 25, 30, 32, 24, 60, 10, 16, 40, 16],
-        nota="Fonte: BrasilAPI (dados da Receita Federal). Cache local de "
-             f"{BRASILAPI_CACHE_DIAS} dias. Mesma ordem do ranking.")
+        ct, larguras=[20, 40, 25, 30, 36, 16, 24, 60, 10, 16, 40, 16],
+        nota="Fonte: BrasilAPI (Receita Federal); e-mails via CNPJá e CNPJ.ws (o e-mail cadastrado na Receita, "
+             f"às vezes é o do contador). Cache de {BRASILAPI_CACHE_DIAS} dias. Mesma ordem do ranking.")
 
     # 3. Editais abertos
     ed = []
@@ -884,7 +994,8 @@ def gera_painel(caminho, linhas, empresas, editais, rodada, primeira, resumo, ch
         emp[fmt_cnpj(cnpj)] = {
             "razao": e.get("razao_social"), "fantasia": e.get("nome_fantasia") or "",
             "telefone": " / ".join(x for x in (fone(e.get("ddd_telefone_1")), fone(e.get("ddd_telefone_2"))) if x),
-            "email": (e.get("email") or "").lower(), "sede": f'{e.get("municipio") or ""}/{e.get("uf") or ""}',
+            "email": "; ".join(m["email"] for m in emails_de(e)),
+            "emails": emails_de(e), "sede": f'{e.get("municipio") or ""}/{e.get("uf") or ""}',
             "socios": [f'{s.get("nome_socio")} ({s.get("qualificacao_socio")})' for s in e.get("qsa") or []],
             "situacao": e.get("descricao_situacao_cadastral") or "", "porte": e.get("porte") or "",
             "cnae": e.get("cnae_fiscal_descricao") or "",
@@ -993,11 +1104,14 @@ def main():
     ranking = monta_ranking(linhas)
 
     brasil = Http(BRASILAPI_PAUSA, tentativas_http=6)
+    st_emails = None
     if args.sem_contatos or ap_so:
         empresas = {row["cnpj"]: json.loads(row["dados"])
                     for row in db.execute("SELECT cnpj, dados FROM empresas WHERE dados IS NOT NULL")}
     else:
         empresas = contatos(db, brasil, [e["cnpj"] for e in ranking])
+        st_emails = busca_emails(db, [e["cnpj"] for e in ranking])
+    junta_emails(db, empresas)
 
     agora = datetime.now().strftime("%Y-%m-%dT%H:%M")
     editais = [dict(x) for x in db.execute(
@@ -1039,6 +1153,8 @@ def main():
             "Chamadas PNCP": pncp.chamadas, "Chamadas BrasilAPI": brasil.chamadas,
             "Falhas PNCP (após novas tentativas)": len(pncp.falhas),
             "Falhas BrasilAPI": len(brasil.falhas),
+            "Consultas de e-mail": (st_emails or {}).get("consultas", 0),
+            "E-mails pendentes (próxima rodada)": (st_emails or {}).get("pendentes", 0),
             "Páginas de busca perdidas (dados incompletos)": ", ".join(PAGINAS_PERDIDAS) or "nenhuma",
             "Termos": ", ".join(TERMOS),
             "Duração": str(datetime.now() - inicio).split(".")[0],

@@ -528,7 +528,12 @@ function iniciarPainel(D) {
     document.getElementById("dlg-titulo").textContent = c.razao || e.nome;
     document.getElementById("dlg-sub").textContent = e.cnpj + (c.fantasia ? " · " + c.fantasia : "") + (c.situacao ? " · " + c.situacao : "");
     var corpo = document.getElementById("dlg-corpo"); corpo.replaceChildren();
-    var mail = c.email ? el("a", { href: "mailto:" + c.email, text: c.email }) : null;
+    var lista = c.emails || (c.email ? [{ email: c.email, tipo: "" }] : []);
+    var mail = lista.length ? el("span", null, lista.map(function (m, i) {
+      return el("span", { style: "display:block" + (i ? ";margin-top:4px" : "") }, [
+        el("a", { href: "mailto:" + m.email, text: m.email }),
+        m.tipo ? el("span", { cls: "tag " + (m.tipo === "empresa" ? "ok" : "novo"), text: m.tipo, style: "margin-left:6px" }) : null]);
+    })) : null;
     corpo.appendChild(el("div", { cls: "pn-facts" }, [
       fato("Contratações vencidas (licitação)", int.format(e.vitorias)), fato("Valor homologado", brl.format(e.valor)),
       fato("Última vitória", dataBR(e.ultima)), fato("Adesões / consórcios (à parte)", e.adesoes + " / " + e.consorcios),
@@ -638,6 +643,9 @@ function iniciarPainel(D) {
       { k: "mun", t: "Municípios", num: 1, sort: function (r) { return r.munL.length; }, r: function (r) { return int.format(r.munL.length); } },
       { k: "ultima", t: "Última vitória", r: function (r) { return dataBR(r.ultima); } },
       { k: "sede", t: "Sede" },
+      { k: "email", t: "E-mail", sort: function (r) { var c = D.empresas[r.cnpj] || {}; return c.email || null; },
+        r: function (r) { var c = D.empresas[r.cnpj] || {}, m = (c.emails || [])[0] || (c.email ? { email: c.email.split("; ")[0] } : null);
+          return m ? el("a", { href: "mailto:" + m.email, text: m.email + ((c.emails || []).length > 1 ? " +" + (c.emails.length - 1) : "") }) : null; } },
       { k: "outros", t: "Adesão / consórcio", num: 1, sort: function (r) { return r.adesoes + r.consorcios; }, r: function (r) { return r.adesoes + " / " + r.consorcios; } },
     ], rk.map(function (r, i) { r.pos = i + 1; return r; }).filter(fr), { ordem: "pos", dir: 1, n: 25, onClick: abreEmpresa });
 
