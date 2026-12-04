@@ -11,6 +11,7 @@ Tudo o que está publicado (painel e base histórica) vai **cifrado** com essa s
 - Toda segunda às 7h (Brasília), o GitHub Actions roda `pncp_vencedores.py --nuvem`,
   atualiza `docs/index.html` e `estado/pncp.db.enc` e faz commit.
 - Para rodar na hora: aba **Actions → Rodada semanal PNCP → Run workflow**.
+- Para só refazer o visual do painel (sem nova busca, ~1 min): mesmo botão, marcando **"Só refazer o painel"**.
 - O Excel completo é baixado pelo botão **Baixar Excel** dentro do painel.
 
 ## Senha

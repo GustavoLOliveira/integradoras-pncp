@@ -960,8 +960,8 @@ def main():
         sys.exit(0 if conferir(pncp) else 1)
 
     ap_so = args.so_relatorio
-    if args.nuvem:
-        abre_estado(senha)
+    if args.nuvem or (args.publicar and not DB_PATH.exists()):
+        abre_estado(senha)  # no GitHub a base só existe cifrada
     inicio = datetime.now()
     hoje = date.today()
     corte = (hoje - timedelta(days=JANELA_DIAS)).isoformat()

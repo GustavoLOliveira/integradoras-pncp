@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 10 * * 1"   # toda segunda, 10:00 UTC = 07:00 em Brasília
   workflow_dispatch:        # botão "Run workflow" para rodar na hora
+    inputs:
+      so_painel:
+        description: "Só refazer o painel (visual), sem nova busca no PNCP (~1 min)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,11 +33,16 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      - name: Rodada (busca, vencedores, editais, contatos) e publicação cifrada
+      - name: Rodada (busca, vencedores, editais, contatos) ou só o painel, com publicação cifrada
         env:
           PAINEL_SENHA: ${{ secrets.PAINEL_SENHA }}
           PAINEL_SENHA_ANTIGA: ${{ secrets.PAINEL_SENHA_ANTIGA }}
-        run: python pncp_vencedores.py --nuvem
+        run: |
+          if [ "${{ inputs.so_painel }}" = "true" ]; then
+            python pncp_vencedores.py --publicar
+          else
+            python pncp_vencedores.py --nuvem
+          fi
 
       - name: Salvar painel e base cifrada no repositório
         run: |
@@ -40,4 +50,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/index.html docs/.nojekyll estado/pncp.db.enc estado/sal.bin
           git diff --cached --quiet || git commit -m "Rodada semanal $(date +%Y-%m-%d)"
+          git pull --rebase
           git push
