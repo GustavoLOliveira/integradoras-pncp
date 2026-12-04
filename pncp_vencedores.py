@@ -688,7 +688,10 @@ def supabase_config():
             if "=" in linha and not linha.lstrip().startswith("#"):
                 k, v = linha.split("=", 1)
                 env[k.strip()] = v.strip().strip('"').strip("'")
-    url = (os.environ.get("SUPABASE_URL") or env.get("SUPABASE_URL") or "").rstrip("/")
+    url = (os.environ.get("SUPABASE_URL") or env.get("SUPABASE_URL") or "").strip()
+    # aceita o endereço do projeto com ou sem o caminho da API (…supabase.co/rest/v1/)
+    m = re.match(r"(https://[^/]+)", url)
+    url = m.group(1) if m else ""
     chave = os.environ.get("SUPABASE_KEY") or env.get("SUPABASE_KEY") or ""
     return (url, chave) if url.startswith("https://") and chave else (None, None)
 

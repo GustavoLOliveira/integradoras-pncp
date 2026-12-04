@@ -13,8 +13,8 @@ jobs:
           URL: ${{ secrets.SUPABASE_URL }}
           KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
-          URL="${URL%/}"
-          echo "URL tem formato https://...supabase.co: $(echo "$URL" | grep -Eq '^https://[a-z0-9]+\.supabase\.co$' && echo sim || echo NAO)"
+          echo "URL salva com caminho extra: $(echo "$URL" | grep -Eq '^https://[^/]+/?$' && echo nao || echo sim)"
+          URL=$(echo "$URL" | grep -Eo '^https://[^/]+')
           echo "Tipo da chave: $(case "$KEY" in sb_publishable_*) echo publishable;; eyJ*) echo anon-jwt;; sb_secret_*) echo SECRETA-NAO-USAR;; *) echo desconhecido;; esac)"
           AUTH=()
           case "$KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $KEY");; esac

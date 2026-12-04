@@ -670,7 +670,8 @@ function iniciarPainel(D) {
   function diasDesde(s) { if (!s) return null; return Math.floor((new Date(hojeISO() + "T00:00:00") - new Date(s.slice(0, 10) + "T00:00:00")) / 864e5); }
 
   var CRM = (function () {
-    var cfg = D.crm && D.crm.url && D.crm.chave ? D.crm : null;
+    var cfg = D.crm && D.crm.url && D.crm.chave ? { url: (String(D.crm.url).match(/^https:\/\/[^\/]+/) || [""])[0], chave: D.crm.chave } : null;
+    if (cfg && !cfg.url) cfg = null;
     var LS = "crm-integradoras-v1";
     var st = { reg: {}, renov: {}, hist: {}, sinc: null };
     function local() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
