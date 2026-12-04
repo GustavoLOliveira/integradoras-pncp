@@ -1,0 +1,29 @@
+name: Teste de conexão com o Supabase
+
+on:
+  workflow_dispatch:
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir URL, chave e tabelas (não mostra os valores)
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          URL="${URL%/}"
+          echo "URL tem formato https://...supabase.co: $(echo "$URL" | grep -Eq '^https://[a-z0-9]+\.supabase\.co$' && echo sim || echo NAO)"
+          echo "Tipo da chave: $(case "$KEY" in sb_publishable_*) echo publishable;; eyJ*) echo anon-jwt;; sb_secret_*) echo SECRETA-NAO-USAR;; *) echo desconhecido;; esac)"
+          AUTH=()
+          case "$KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $KEY");; esac
+          for t in crm crm_historico emails_renovados; do
+            c=$(curl -s -o /tmp/r.txt -w '%{http_code}' -H "apikey: $KEY" "${AUTH[@]}" "$URL/rest/v1/$t?select=*&limit=1")
+            echo "Leitura $t: HTTP $c $(head -c 160 /tmp/r.txt | grep -o '"message":"[^"]*"' || true)"
+          done
+          c=$(curl -s -o /tmp/r.txt -w '%{http_code}' -X POST -H "apikey: $KEY" "${AUTH[@]}" \
+              -H "Content-Type: application/json" -H "Prefer: resolution=merge-duplicates,return=minimal" \
+              "$URL/rest/v1/crm?on_conflict=cnpj" \
+              -d '[{"cnpj":"00000000000000","razao":"Teste de conexão (pode ignorar)","status":"Não contatado","atualizado_por":"teste"}]')
+          echo "Gravação crm: HTTP $c $(head -c 200 /tmp/r.txt)"
