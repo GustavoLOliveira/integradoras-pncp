@@ -1,0 +1,9 @@
+# Nada de dado aberto no repositório público: só o painel e a base CIFRADOS sobem.
+*.db
+*.db-journal
+*.log
+*.xlsx
+relatorios/
+Painel_Integradoras.html
+__pycache__/
+.env

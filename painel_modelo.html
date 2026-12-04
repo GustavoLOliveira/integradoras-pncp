@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integradoras no PNCP</title>
+<style>
+.pn {
+  color-scheme: light;
+  --bg: #f6f7f9; --surface: #ffffff; --line: #e3e6ea; --grid: #eceef1;
+  --text: #191919; --text-2: #5f6368; --text-3: #80868b;
+  --accent: #1757ac; --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  --hover: #f0f4fa; --new-bg: #fff4d6; --new-text: #7a5300;
+  --warn-bg: #fde7e7; --warn-text: #a42828; --ok-bg: #e5f4e8; --ok-text: #1d6b2a;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 1px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  .pn {
+    color-scheme: dark;
+    --bg: #121212; --surface: #1b1b1b; --line: #2e2e2e; --grid: #262626;
+    --text: #efefef; --text-2: #a8a8a8; --text-3: #8a8a8a;
+    --accent: #84b9f3; --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    --hover: #232a33; --new-bg: #3a2f10; --new-text: #f5cf6b;
+    --warn-bg: #3d1d1d; --warn-text: #ff9b9b; --ok-bg: #18301c; --ok-text: #8fd69b;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.pn { background: var(--bg); color: var(--text); min-height: 100vh;
+  font: 14px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+.pn-wrap { max-width: 1320px; margin: 0 auto; padding: 24px 20px 64px; }
+.pn h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; letter-spacing: -.01em; }
+.pn h2 { font-size: 16px; margin: 0; font-weight: 620; }
+.pn-sub { color: var(--text-2); margin: 0; }
+.pn-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+.pn-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: sticky; top: 0; z-index: 5;
+  background: var(--bg); padding: 10px 0; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.pn-seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.pn-seg button { border: 0; background: transparent; color: var(--text-2); padding: 6px 12px; border-radius: 6px; cursor: pointer; font: inherit; }
+.pn-seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .pn-seg button[aria-pressed="true"] { color: #0d1b2e; } }
+.pn select, .pn input[type="search"] { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 10px; }
+.pn input[type="search"] { min-width: 220px; }
+.pn-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 16px 0; }
+@media (max-width: 1100px) { .pn-kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 560px) { .pn-kpis { grid-template-columns: repeat(2, 1fr); } }
+.pn-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.pn-kpi { padding: 14px 16px; }
+.pn-kpi .l { color: var(--text-2); font-size: 12.5px; }
+.pn-kpi .v { font-size: 26px; font-weight: 650; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.pn-kpi .d { color: var(--text-3); font-size: 12px; margin-top: 2px; }
+.pn-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.pn-sec { padding: 16px; margin-bottom: 12px; }
+.pn-sec-h { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.pn-note { color: var(--text-2); font-size: 12.5px; margin: 2px 0 0; }
+.pn-chart { width: 100%; position: relative; }
+.pn-chart svg { display: block; width: 100%; overflow: visible; }
+.pn-chart text { fill: var(--text-2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.pn-tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.15); z-index: 50; display: none; max-width: 300px; }
+.pn-tip b { font-variant-numeric: tabular-nums; }
+.pn-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12.5px; color: var(--text-2); }
+.pn-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.pn-tablewrap { overflow-x: auto; }
+.pn table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pn th { text-align: left; font-weight: 600; color: var(--text-2); font-size: 12px; padding: 8px; border-bottom: 1px solid var(--line);
+  white-space: nowrap; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--surface); }
+.pn th[data-num], .pn td[data-num] { text-align: right; }
+.pn th .ar { color: var(--text-3); margin-left: 4px; }
+.pn td { padding: 8px; border-bottom: 1px solid var(--grid); vertical-align: top; font-variant-numeric: tabular-nums; }
+.pn tbody tr:hover { background: var(--hover); }
+.pn tr.click { cursor: pointer; }
+.pn td.obj { min-width: 280px; max-width: 520px; color: var(--text-2); }
+.pn td.nw { white-space: nowrap; }
+.pn td.nome { font-weight: 560; min-width: 200px; }
+.pn .muted { color: var(--text-3); }
+.pn a { color: var(--accent); text-decoration: none; }
+.pn a:hover { text-decoration: underline; }
+.pn .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 560; white-space: nowrap; }
+.pn .tag.novo { background: var(--new-bg); color: var(--new-text); }
+.pn .tag.urg { background: var(--warn-bg); color: var(--warn-text); }
+.pn .tag.ok { background: var(--ok-bg); color: var(--ok-text); }
+.pn .tag.c1 { border: 1px solid var(--s1); color: var(--text); }
+.pn .tag.c2 { border: 1px solid var(--s2); color: var(--text); }
+.pn .tag.c3 { border: 1px solid var(--s3); color: var(--text); }
+.pn .more { margin-top: 10px; font: inherit; background: transparent; color: var(--accent); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.pn-banner { background: var(--new-bg); color: var(--new-text); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin: 8px 0 0; }
+.pn dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 0;
+  width: min(980px, 94vw); max-height: 88vh; }
+.pn dialog::backdrop { background: rgba(0,0,0,.35); }
+.pn-dlg-h { display: flex; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+.pn-dlg-b { padding: 16px 18px; }
+.pn-close { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px; padding: 4px 10px; cursor: pointer; font: inherit; height: 32px; }
+.pn-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 20px; margin-bottom: 16px; }
+.pn-facts .l { color: var(--text-3); font-size: 12px; }
+.pn-facts .v { font-weight: 520; overflow-wrap: anywhere; }
+.pn-foot { color: var(--text-3); font-size: 12px; margin-top: 20px; }
+.pn-empty { color: var(--text-3); padding: 18px 0; text-align: center; }
+.pn-headr { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.pn-btn { font: inherit; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .pn-btn { color: #0d1b2e; } }
+.pn-btn:disabled { opacity: .6; cursor: wait; }
+.pn-lock { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.pn-lock form { width: min(380px, 100%); padding: 28px; }
+.pn-lock h1 { margin-bottom: 6px; }
+.pn-lock label { display: block; font-size: 13px; color: var(--text-2); margin: 18px 0 6px; }
+.pn-lock input[type="password"] { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 12px; }
+.pn-lock .lembrar { display: flex; gap: 8px; align-items: center; margin: 12px 0 18px; font-size: 13px; color: var(--text-2); }
+.pn-lock .pn-btn { width: 100%; padding: 10px; }
+.pn-lock .erro { color: var(--warn-text); font-size: 13px; min-height: 1.4em; margin: 10px 0 0; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="pn">
+<div class="pn-lock" id="trava" hidden>
+  <form class="pn-card" id="trava-form" autocomplete="on">
+    <h1>Integradoras no PNCP</h1>
+    <p class="pn-sub">Painel interno da BNP. Digite a senha da equipe para abrir.</p>
+    <input type="text" name="username" value="painel-integradoras" autocomplete="username" hidden>
+    <label for="trava-senha">Senha</label>
+    <input type="password" id="trava-senha" autocomplete="current-password" required autofocus>
+    <div class="lembrar"><input type="checkbox" id="trava-lembrar"><label for="trava-lembrar" style="margin:0">Lembrar neste computador</label></div>
+    <button class="pn-btn" type="submit" id="trava-btn">Abrir painel</button>
+    <p class="erro" id="trava-erro" role="alert"></p>
+  </form>
+</div>
+<div class="pn-wrap" id="conteudo">
+  <div class="pn-head" id="topo">
+    <div>
+      <h1>Integradoras no PNCP</h1>
+      <p class="pn-sub" id="subtitulo"></p>
+    </div>
+    <div class="pn-headr">
+      <p class="pn-sub" id="geracao"></p>
+      <button class="pn-btn" type="button" id="baixar-xlsx" hidden>Baixar Excel</button>
+    </div>
+  </div>
+
+  <div class="pn-filters" role="toolbar" aria-label="Filtros">
+    <div class="pn-seg" id="filtro-seg" role="group" aria-label="Segmento">
+      <button type="button" data-v="" aria-pressed="true">Todos</button>
+      <button type="button" data-v="Videomonitoramento" aria-pressed="false">Videomonitoramento (GuardCity)</button>
+      <button type="button" data-v="Iluminação" aria-pressed="false">Iluminação (DirectLuz)</button>
+    </div>
+    <select id="filtro-uf" aria-label="Estado"><option value="">Todos os estados</option></select>
+  </div>
+  <div id="banner"></div>
+
+  <div class="pn-kpis" id="kpis"></div>
+
+  <div class="pn-card pn-sec" id="novidades">
+    <div class="pn-sec-h"><div><h2>Novidades da semana</h2><p class="pn-note" id="nov-nota"></p></div></div>
+    <div class="pn-tablewrap" id="nov-tab"></div>
+  </div>
+
+  <div class="pn-grid2">
+    <div class="pn-card pn-sec" id="graf-mes">
+      <div class="pn-sec-h"><div><h2>Contratações vencidas por mês</h2><p class="pn-note">Pela data do resultado. Só licitações (sem adesão/consórcio).</p></div></div>
+      <div class="pn-chart" id="chart-mes"></div>
+    </div>
+    <div class="pn-card pn-sec" id="graf-uf">
+      <div class="pn-sec-h"><div><h2>Onde as integradoras vencem</h2><p class="pn-note">Contratações vencidas por estado (15 maiores).</p></div></div>
+      <div class="pn-chart" id="chart-uf"></div>
+    </div>
+  </div>
+
+  <div class="pn-card pn-sec" id="graf-canal">
+    <div class="pn-sec-h"><div><h2>Por canal</h2><p class="pn-note">Adesão a ata e consórcio intermunicipal são outro canal de venda e ficam fora do ranking.</p></div></div>
+    <div class="pn-chart" id="chart-canal"></div>
+  </div>
+
+  <div class="pn-card pn-sec" id="ranking">
+    <div class="pn-sec-h">
+      <div><h2>Ranking de integradoras</h2><p class="pn-note">Clique numa empresa para ver contatos, sócios e cada contratação vencida.</p></div>
+      <input type="search" id="busca-rank" placeholder="Buscar empresa, CNPJ, cidade…" aria-label="Buscar no ranking">
+    </div>
+    <div class="pn-tablewrap" id="rank-tab"></div>
+  </div>
+
+  <div class="pn-card pn-sec" id="editais">
+    <div class="pn-sec-h">
+      <div><h2>Editais abertos</h2><p class="pn-note">Recebendo proposta agora, pela data-limite.</p></div>
+      <input type="search" id="busca-edital" placeholder="Buscar órgão, cidade, objeto…" aria-label="Buscar editais">
+    </div>
+    <div class="pn-tablewrap" id="edital-tab"></div>
+  </div>
+
+  <div class="pn-card pn-sec" id="contratacoes">
+    <div class="pn-sec-h">
+      <div><h2>Contratações vencidas</h2><p class="pn-note">Uma linha por contratação e vencedor. Desconto = 1 − homologado ÷ estimado da contratação.</p></div>
+      <input type="search" id="busca-contr" placeholder="Buscar vencedor, órgão, objeto…" aria-label="Buscar contratações">
+    </div>
+    <div class="pn-tablewrap" id="contr-tab"></div>
+  </div>
+
+  <p class="pn-foot" id="rodape"></p>
+</div>
+
+<dialog id="detalhe" aria-labelledby="dlg-titulo">
+  <div class="pn-dlg-h"><div><h2 id="dlg-titulo"></h2><p class="pn-note" id="dlg-sub"></p></div>
+    <button class="pn-close" type="button" id="dlg-fechar">Fechar</button></div>
+  <div class="pn-dlg-b" id="dlg-corpo"></div>
+</dialog>
+<div class="pn-tip" id="tip" role="tooltip"></div>
+</div>
+
+<script id="dados" type="application/json">/*__DADOS__*/</script>
+<script id="cifrado" type="application/json">/*__CIFRADO__*/</script>
+<script>
+function iniciarPainel(D) {
+  "use strict";
+  var st = { seg: "", uf: "" };
+  var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+  var int = new Intl.NumberFormat("pt-BR");
+  var pct = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
+  var MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "cls") e.className = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c != null) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function compacto(v) {
+    if (v == null) return "—";
+    var a = Math.abs(v);
+    if (a >= 1e9) return "R$ " + (v / 1e9).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " bi";
+    if (a >= 1e6) return "R$ " + (v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi";
+    if (a >= 1e3) return "R$ " + Math.round(v / 1e3).toLocaleString("pt-BR") + " mil";
+    return brl.format(v);
+  }
+  function dataBR(s, hora) {
+    if (!s) return "—";
+    var d = s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4);
+    return hora && s.length > 11 ? d + " " + s.slice(11, 16) : d;
+  }
+  function linkSeguro(u) { return typeof u === "string" && /^https?:\/\//.test(u) ? u : null; }
+  function aLink(u, txt) { var s = linkSeguro(u); return s ? el("a", { href: s, target: "_blank", rel: "noopener", text: txt || "PNCP ↗" }) : el("span", { text: "—" }); }
+  function canalTag(c) { var k = c === "Licitação" ? "c1" : c === "Adesão a ata" ? "c2" : "c3"; return el("span", { cls: "tag " + k, text: c }); }
+  function diasAte(s) { if (!s) return null; return Math.ceil((new Date(s) - new Date()) / 864e5); }
+  function porteCurto(p) {
+    var n = (p || "").toUpperCase();
+    if (n.indexOf("MICRO") >= 0 || n === "ME") return "ME";
+    if (n.indexOf("PEQUENO") >= 0 || n === "EPP") return "EPP";
+    if (n.indexOf("DEMAIS") >= 0) return "Demais";
+    return p || "—";
+  }
+  function norm(s) { return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); }
+
+  // ---------- tooltip
+  var tip = document.getElementById("tip");
+  function showTip(ev, linhas) {
+    tip.replaceChildren();
+    linhas.forEach(function (l, i) { if (i) tip.appendChild(el("br")); if (l.b) tip.appendChild(el("b", { text: l.b })); if (l.t) tip.appendChild(document.createTextNode((l.b ? " " : "") + l.t)); });
+    tip.style.display = "block";
+    var w = tip.offsetWidth, h = tip.offsetHeight, x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+    if (y + h > window.innerHeight - 8) y = ev.clientY - h - 14;
+    tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  // ---------- filtros
+  var ufs = {};
+  D.vitorias.forEach(function (v) { if (v.uf) ufs[v.uf] = 1; });
+  D.editais.forEach(function (e) { if (e.uf) ufs[e.uf] = 1; });
+  var selUF = document.getElementById("filtro-uf");
+  Object.keys(ufs).sort().forEach(function (u) { selUF.appendChild(el("option", { value: u, text: u })); });
+  selUF.addEventListener("change", function () { st.uf = selUF.value; tudo(); });
+  document.querySelectorAll("#filtro-seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      st.seg = b.getAttribute("data-v");
+      document.querySelectorAll("#filtro-seg button").forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      tudo();
+    });
+  });
+  function passa(x) { return (!st.seg || x.segmento === st.seg) && (!st.uf || x.uf === st.uf); }
+
+  // ---------- ranking (recalculado com filtros)
+  function ranking(vs) {
+    var m = {};
+    vs.forEach(function (v) {
+      var e = m[v.cnpj] || (m[v.cnpj] = { cnpj: v.cnpj, nome: v.nome, porte: v.porte, vitorias: 0, valor: 0, adesoes: 0, consorcios: 0,
+        ufs: {}, municipios: {}, ultima: "", nova: false, lista: [] });
+      e.lista.push(v);
+      if (v.nova) e.nova = true;
+      if (v.canal === "Licitação") {
+        e.vitorias++; e.valor += v.valor || 0; if (v.uf) e.ufs[v.uf] = 1; e.municipios[v.municipio + "/" + v.uf] = 1;
+        if ((v.data || "") > e.ultima) e.ultima = v.data;
+      } else if (v.canal === "Adesão a ata") e.adesoes++; else e.consorcios++;
+    });
+    return Object.keys(m).map(function (k) {
+      var e = m[k], c = D.empresas[k] || {};
+      e.razao = c.razao || e.nome; e.porte_rf = c.porte || ""; e.ufsL = Object.keys(e.ufs).sort(); e.munL = Object.keys(e.municipios).sort();
+      e.sede = c.sede || ""; e.novaEmpresa = D.fornecedores_novos.indexOf(k) >= 0;
+      return e;
+    }).filter(function (e) { return e.vitorias > 0; })
+      .sort(function (a, b) { return b.vitorias - a.vitorias || b.valor - a.valor; });
+  }
+
+  // ---------- tabela genérica (ordenável, com "mostrar mais")
+  function tabela(alvo, cols, linhas, opt) {
+    opt = opt || {};
+    var cont = document.getElementById(alvo);
+    var estado = cont._estado || (cont._estado = { k: opt.ordem || null, dir: opt.dir || -1, n: opt.n || 25 });
+    function desenha() {
+      var ls = linhas.slice();
+      if (estado.k) {
+        var c = cols.filter(function (x) { return x.k === estado.k; })[0];
+        var val = c && c.sort ? c.sort : function (r) { return r[estado.k]; };
+        ls.sort(function (a, b) { var x = val(a), y = val(b); if (x == null) return 1; if (y == null) return -1; return (x > y ? 1 : x < y ? -1 : 0) * estado.dir; });
+      }
+      cont.replaceChildren();
+      if (!ls.length) { cont.appendChild(el("div", { cls: "pn-empty", text: opt.vazio || "Nada com estes filtros." })); return; }
+      var thead = el("tr", null, cols.map(function (c) {
+        var th = el("th", { scope: "col", title: "Ordenar" }, [c.t, estado.k === c.k ? el("span", { cls: "ar", text: estado.dir > 0 ? "▲" : "▼" }) : null]);
+        if (c.num) th.setAttribute("data-num", "");
+        th.addEventListener("click", function () { if (estado.k === c.k) estado.dir *= -1; else { estado.k = c.k; estado.dir = c.num ? -1 : 1; } desenha(); });
+        return th;
+      }));
+      var tb = el("tbody");
+      ls.slice(0, estado.n).forEach(function (r) {
+        var tr = el("tr", opt.onClick ? { cls: "click", tabindex: "0" } : null);
+        cols.forEach(function (c) {
+          var v = c.r ? c.r(r) : r[c.k];
+          var td = el("td", c.cls ? { cls: c.cls } : null, [v == null ? "—" : (typeof v === "object" ? v : String(v))]);
+          if (c.num) td.setAttribute("data-num", "");
+          tr.appendChild(td);
+        });
+        if (opt.onClick) {
+          tr.addEventListener("click", function (ev) { if (ev.target.closest("a")) return; opt.onClick(r); });
+          tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter") opt.onClick(r); });
+        }
+        tb.appendChild(tr);
+      });
+      cont.appendChild(el("table", null, [el("thead", null, [thead]), tb]));
+      if (ls.length > estado.n) {
+        var b = el("button", { cls: "more", type: "button", text: "Mostrar mais (" + int.format(ls.length - estado.n) + " restantes)" });
+        b.addEventListener("click", function () { estado.n += 50; desenha(); });
+        cont.appendChild(b);
+      } else cont.appendChild(el("p", { cls: "pn-note", text: int.format(ls.length) + " linhas" }));
+    }
+    desenha();
+  }
+  function busca(id, campos) {
+    var q = norm(document.getElementById(id).value).trim();
+    return function (r) { if (!q) return true; return campos.some(function (c) { return norm(typeof c === "function" ? c(r) : r[c]).indexOf(q) >= 0; }); };
+  }
+
+  // ---------- gráficos (SVG simples)
+  var NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, a) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  function barraArred(x, y, w, h, r, vertical) {
+    // barra com 4px arredondados só na ponta do dado
+    r = Math.min(r, vertical ? w / 2 : h / 2, vertical ? h : w);
+    if (vertical) return "M" + x + "," + (y + h) + "V" + (y + r) + "Q" + x + "," + y + " " + (x + r) + "," + y + "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h) + "Z";
+    return "M" + x + "," + y + "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h - r) + "Q" + (x + w) + "," + (y + h) + " " + (x + w - r) + "," + (y + h) + "H" + x + "Z";
+  }
+  function grafMes(vs) {
+    var box = document.getElementById("chart-mes"); box.replaceChildren();
+    var ini = new Date(D.resumo.corte + "T00:00:00"), fim = new Date(D.resumo.hoje + "T00:00:00");
+    var meses = [], d = new Date(ini.getFullYear(), ini.getMonth(), 1);
+    while (d <= fim) { meses.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); d.setMonth(d.getMonth() + 1); }
+    var agg = {}; meses.forEach(function (m) { agg[m] = { n: 0, v: 0 }; });
+    vs.forEach(function (v) { if (v.canal !== "Licitação") return; var m = (v.data || "").slice(0, 7); if (agg[m]) { agg[m].n++; agg[m].v += v.valor || 0; } });
+    var W = Math.max(300, box.clientWidth), H = 220, ml = 34, mb = 26, mt = 14, mr = 6;
+    var max = Math.max(1, Math.max.apply(null, meses.map(function (m) { return agg[m].n; })));
+    var passo = Math.pow(10, Math.floor(Math.log10(max))); var topo = Math.ceil(max / passo) * passo; if (topo / passo <= 2) passo /= 2;
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Contratações vencidas por mês" });
+    for (var g = 0; g <= topo; g += passo) {
+      var yy = mt + (H - mt - mb) * (1 - g / topo);
+      svg.appendChild(svgEl("line", { x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: "var(--grid)", "stroke-width": 1 }));
+      var t = svgEl("text", { x: ml - 6, y: yy + 4, "text-anchor": "end" }); t.textContent = int.format(g); svg.appendChild(t);
+    }
+    var bw = (W - ml - mr) / meses.length, larg = Math.min(36, bw * 0.62);
+    meses.forEach(function (m, i) {
+      var a = agg[m], h = (H - mt - mb) * a.n / topo, x = ml + i * bw + (bw - larg) / 2, y = H - mb - h;
+      if (a.n) svg.appendChild(svgEl("path", { d: barraArred(x, y, larg, h, 4, true), fill: "var(--s1)" }));
+      var hit = svgEl("rect", { x: ml + i * bw, y: mt, width: bw, height: H - mt - mb, fill: "transparent" });
+      var rot = MESES[+m.slice(5) - 1] + "/" + m.slice(2, 4);
+      hit.addEventListener("mousemove", function (ev) { showTip(ev, [{ b: rot }, { b: int.format(a.n), t: "contratações" }, { t: compacto(a.v) + " homologados" }]); });
+      hit.addEventListener("mouseleave", hideTip);
+      svg.appendChild(hit);
+      if (meses.length <= 13 || i % 2 === 0) { var tx = svgEl("text", { x: ml + i * bw + bw / 2, y: H - 8, "text-anchor": "middle" }); tx.textContent = rot; svg.appendChild(tx); }
+    });
+    box.appendChild(svg);
+  }
+  function grafUF(vs) {
+    var box = document.getElementById("chart-uf"); box.replaceChildren();
+    var agg = {};
+    vs.forEach(function (v) { if (v.canal !== "Licitação") return; var a = agg[v.uf] || (agg[v.uf] = { n: 0, v: 0, emp: {} }); a.n++; a.v += v.valor || 0; a.emp[v.cnpj] = 1; });
+    var ks = Object.keys(agg).sort(function (a, b) { return agg[b].n - agg[a].n; }).slice(0, 15);
+    if (!ks.length) { box.appendChild(el("div", { cls: "pn-empty", text: "Nada com estes filtros." })); return; }
+    var W = Math.max(300, box.clientWidth), lh = 22, ml = 34, mr = 44, H = ks.length * lh + 4;
+    var max = agg[ks[0]].n;
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Contratações vencidas por estado" });
+    ks.forEach(function (u, i) {
+      var a = agg[u], y = i * lh + 3, w = Math.max(2, (W - ml - mr) * a.n / max);
+      var t = svgEl("text", { x: 0, y: y + 12 }); t.textContent = u; svg.appendChild(t);
+      svg.appendChild(svgEl("path", { d: barraArred(ml, y, w, 15, 4, false), fill: "var(--s1)" }));
+      var tv = svgEl("text", { x: ml + w + 6, y: y + 12 }); tv.textContent = int.format(a.n); svg.appendChild(tv);
+      var hit = svgEl("rect", { x: 0, y: i * lh, width: W, height: lh, fill: "transparent" });
+      hit.addEventListener("mousemove", function (ev) { showTip(ev, [{ b: u }, { b: int.format(a.n), t: "contratações" }, { b: int.format(Object.keys(a.emp).length), t: "integradoras" }, { t: compacto(a.v) + " homologados" }]); });
+      hit.addEventListener("mouseleave", hideTip);
+      svg.appendChild(hit);
+    });
+    box.appendChild(svg);
+  }
+  function grafCanal(vs) {
+    var box = document.getElementById("chart-canal"); box.replaceChildren();
+    var cats = [["Licitação", "var(--s1)"], ["Adesão a ata", "var(--s2)"], ["Consórcio intermunicipal", "var(--s3)"]];
+    var agg = cats.map(function (c) { var l = vs.filter(function (v) { return v.canal === c[0]; }); return { k: c[0], cor: c[1], n: l.length, v: l.reduce(function (s, v) { return s + (v.valor || 0); }, 0) }; });
+    var tot = agg.reduce(function (s, a) { return s + a.n; }, 0);
+    if (!tot) { box.appendChild(el("div", { cls: "pn-empty", text: "Nada com estes filtros." })); return; }
+    var W = Math.max(300, box.clientWidth), H = 26, x = 0, gap = 2;
+    var vis = agg.filter(function (a) { return a.n; });
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Contratações por canal" });
+    var util = W - gap * (vis.length - 1);
+    vis.forEach(function (a, i) {
+      var w = Math.max(3, util * a.n / tot);
+      var r = svgEl("rect", { x: x, y: 0, width: w, height: H, rx: 4, fill: a.cor });
+      r.addEventListener("mousemove", function (ev) { showTip(ev, [{ b: a.k }, { b: int.format(a.n), t: "contratações (" + pct.format(a.n / tot) + ")" }, { t: compacto(a.v) + " homologados" }]); });
+      r.addEventListener("mouseleave", hideTip);
+      svg.appendChild(r); x += w + gap;
+    });
+    box.appendChild(svg);
+    box.appendChild(el("div", { cls: "pn-legend" }, agg.map(function (a) {
+      var i = el("i"); i.style.background = a.cor;
+      return el("span", null, [i, a.k + ": " + int.format(a.n) + " (" + compacto(a.v) + ")"]);
+    })));
+  }
+
+  // ---------- detalhe
+  var dlg = document.getElementById("detalhe");
+  document.getElementById("dlg-fechar").addEventListener("click", function () { dlg.close(); });
+  dlg.addEventListener("click", function (ev) { if (ev.target === dlg) dlg.close(); });
+  function fato(l, v) { return el("div", null, [el("div", { cls: "l", text: l }), el("div", { cls: "v" }, [v == null || v === "" ? "—" : v])]); }
+  function abreEmpresa(e) {
+    var c = D.empresas[e.cnpj] || {};
+    document.getElementById("dlg-titulo").textContent = c.razao || e.nome;
+    document.getElementById("dlg-sub").textContent = e.cnpj + (c.fantasia ? " · " + c.fantasia : "") + (c.situacao ? " · " + c.situacao : "");
+    var corpo = document.getElementById("dlg-corpo"); corpo.replaceChildren();
+    var mail = c.email ? el("a", { href: "mailto:" + c.email, text: c.email }) : null;
+    corpo.appendChild(el("div", { cls: "pn-facts" }, [
+      fato("Contratações vencidas (licitação)", int.format(e.vitorias)), fato("Valor homologado", brl.format(e.valor)),
+      fato("Última vitória", dataBR(e.ultima)), fato("Adesões / consórcios (à parte)", e.adesoes + " / " + e.consorcios),
+      fato("Telefone", c.telefone), fato("E-mail", mail), fato("Município-sede", c.sede),
+      fato("Porte (Receita · PNCP)", (c.porte || "—") + " · " + (e.porte || "—")),
+      fato("Atividade principal", c.cnae), fato("Estados onde venceu", e.ufsL.join(", ")),
+    ]));
+    corpo.appendChild(el("h2", { text: "Sócios" }));
+    corpo.appendChild(el("p", { cls: "pn-note", text: (c.socios && c.socios.length) ? c.socios.join(" · ") : "Sem sócios na BrasilAPI." }));
+    corpo.appendChild(el("h2", { text: "Contratações", style: "margin-top:16px" }));
+    var box = el("div", { id: "dlg-tab", cls: "pn-tablewrap" }); corpo.appendChild(box);
+    dlg.showModal();
+    tabela("dlg-tab", colsContr(false), e.lista, { ordem: "data", dir: -1, n: 50 });
+  }
+  function abreContratacao(v) {
+    document.getElementById("dlg-titulo").textContent = v.orgao;
+    document.getElementById("dlg-sub").textContent = v.municipio + "/" + v.uf + " · " + v.modalidade;
+    var corpo = document.getElementById("dlg-corpo"); corpo.replaceChildren();
+    var desc = v.desconto != null ? pct.format(v.desconto) : null;
+    corpo.appendChild(el("div", { cls: "pn-facts" }, [
+      fato("Vencedor", v.nome), fato("CNPJ", v.cnpj), fato("Canal", canalTag(v.canal)), fato("Segmento", v.segmento),
+      fato("Valor homologado (itens do vencedor)", v.valor != null ? brl.format(v.valor) : null),
+      fato("Estimado da contratação", v.estimado ? brl.format(v.estimado) : null),
+      fato("Homologado da contratação", v.homologado_total ? brl.format(v.homologado_total) : null),
+      fato("Desconto sobre o estimado", desc),
+      fato("Publicação → resultado", dataBR(v.publicacao) + " → " + dataBR(v.data) + (v.dias != null ? " (" + v.dias + " dias)" : "")),
+      fato("Itens vencidos", int.format(v.itens)), fato("Termos que acharam", v.termos), fato("Link", aLink(v.link, "abrir no PNCP ↗")),
+    ]));
+    corpo.appendChild(el("h2", { text: "Objeto" }));
+    corpo.appendChild(el("p", { cls: "pn-note", text: v.objeto }));
+    var outras = D.vitorias.filter(function (o) { return o.compra === v.compra && o.cnpj !== v.cnpj; });
+    if (outras.length) {
+      corpo.appendChild(el("h2", { text: "Outros vencedores nesta contratação", style: "margin-top:16px" }));
+      corpo.appendChild(el("p", { cls: "pn-note", text: outras.map(function (o) { return o.nome + " (" + brl.format(o.valor || 0) + ")"; }).join(" · ") }));
+    }
+    dlg.showModal();
+  }
+
+  function colsContr(comVencedor) {
+    var c = [
+      { k: "data", t: "Resultado", r: function (r) { return dataBR(r.data); } },
+    ];
+    if (comVencedor) c.push({ k: "nome", t: "Vencedor", cls: "nome" });
+    return c.concat([
+      { k: "orgao", t: "Órgão" },
+      { k: "municipio", t: "Município/UF", r: function (r) { return r.municipio + "/" + r.uf; } },
+      { k: "canal", t: "Canal", r: function (r) { return canalTag(r.canal); } },
+      { k: "objeto", t: "Objeto", cls: "obj", r: function (r) { return r.objeto.length > 220 ? r.objeto.slice(0, 220) + "…" : r.objeto; } },
+      { k: "valor", t: "Homologado", num: 1, r: function (r) { return r.valor != null ? brl.format(r.valor) : "—"; } },
+      { k: "desconto", t: "Desconto", num: 1, r: function (r) { return r.desconto != null ? pct.format(r.desconto) : "—"; } },
+      { k: "link", t: "", r: function (r) { return aLink(r.link); } },
+    ]);
+  }
+
+  // ---------- render
+  function tudo() {
+    var vs = D.vitorias.filter(passa), eds = D.editais.filter(passa);
+    var rk = ranking(vs);
+    var lic = vs.filter(function (v) { return v.canal === "Licitação"; });
+    var valor = lic.reduce(function (s, v) { return s + (v.valor || 0); }, 0);
+    var urg = eds.filter(function (e) { var d = diasAte(e.encerramento); return d != null && d <= 7; }).length;
+    var aberto = eds.reduce(function (s, e) { return s + (e.valor || 0); }, 0);
+    var descs = lic.map(function (v) { return v.desconto; }).filter(function (x) { return x != null && x >= 0 && x < 1; }).sort(function (a, b) { return a - b; });
+    var med = descs.length ? descs[Math.floor(descs.length / 2)] : null;
+
+    var k = document.getElementById("kpis"); k.replaceChildren();
+    [["Integradoras com vitória", int.format(rk.length), "CNPJs que venceram licitação em 12 meses"],
+     ["Contratações vencidas", int.format(lic.length), "licitações com resultado na janela"],
+     ["Valor homologado", compacto(valor), "soma dos itens vencidos"],
+     ["Desconto mediano", med != null ? pct.format(med) : "—", "homologado vs. estimado"],
+     ["Editais abertos", int.format(eds.length), urg + " encerram em até 7 dias"],
+     ["Estimado em aberto", compacto(aberto), "soma dos editais abertos com valor"]].forEach(function (x) {
+      k.appendChild(el("div", { cls: "pn-card pn-kpi" }, [el("div", { cls: "l", text: x[0] }), el("div", { cls: "v", text: x[1] }), el("div", { cls: "d", text: x[2] })]));
+    });
+
+    grafMes(vs); grafUF(vs); grafCanal(vs);
+
+    // novidades
+    var nv = D.primeira ? vs.filter(function (v) { return v.data >= D.resumo.sete_dias; }) : vs.filter(function (v) { return v.nova; });
+    var ne = D.primeira ? eds.filter(function (e) { return (e.abertura || "").slice(0, 10) >= D.resumo.sete_dias; }) : eds.filter(function (e) { return e.novo; });
+    document.getElementById("nov-nota").textContent = D.primeira
+      ? "Primeira rodada: a base começou agora. Mostrando vitórias com resultado e editais abertos nos últimos 7 dias. A partir da próxima rodada, só o que for novo."
+      : "O que apareceu desde a rodada anterior.";
+    var nov = nv.map(function (v) { return { tipo: "Vitória", data: v.data, quem: v.nome, onde: v.municipio + "/" + v.uf, objeto: v.objeto, valor: v.valor, link: v.link, extra: v.empresaNova ? "integradora nova" : v.canal, ref: v }; })
+      .concat(ne.map(function (e) { return { tipo: "Edital aberto", data: e.encerramento, quem: e.orgao, onde: e.municipio + "/" + e.uf, objeto: e.objeto, valor: e.valor, link: e.link, extra: "até " + dataBR(e.encerramento, true) }; }));
+    tabela("nov-tab", [
+      { k: "tipo", t: "Tipo", r: function (r) { return el("span", { cls: "tag " + (r.tipo === "Vitória" ? "ok" : "novo"), text: r.tipo }); } },
+      { k: "quem", t: "Vencedor / órgão", cls: "nome" }, { k: "onde", t: "Município/UF" },
+      { k: "extra", t: "Detalhe" },
+      { k: "objeto", t: "Objeto", cls: "obj", r: function (r) { return r.objeto.length > 180 ? r.objeto.slice(0, 180) + "…" : r.objeto; } },
+      { k: "valor", t: "Valor", num: 1, r: function (r) { return r.valor ? brl.format(r.valor) : "—"; } },
+      { k: "link", t: "", r: function (r) { return aLink(r.link); } },
+    ], nov, { n: 15, vazio: "Nada novo com estes filtros.", onClick: function (r) { if (r.ref) abreContratacao(r.ref); } });
+
+    // ranking
+    var fr = busca("busca-rank", ["razao", "cnpj", "sede", function (r) { return r.munL.join(" "); }]);
+    tabela("rank-tab", [
+      { k: "pos", t: "#", num: 1 },
+      { k: "razao", t: "Integradora", cls: "nome", r: function (r) { return el("span", null, [r.razao, r.novaEmpresa && !D.primeira ? el("span", { cls: "tag novo", text: "nova", style: "margin-left:6px" }) : null]); } },
+      { k: "cnpj", t: "CNPJ", cls: "nw" },
+      { k: "porte_rf", t: "Porte", r: function (r) { return porteCurto(r.porte_rf || r.porte); } },
+      { k: "vitorias", t: "Vitórias", num: 1 },
+      { k: "valor", t: "Valor homologado", num: 1, r: function (r) { return brl.format(r.valor); } },
+      { k: "ufs", t: "Estados", sort: function (r) { return r.ufsL.length; }, r: function (r) { return r.ufsL.join(", "); } },
+      { k: "mun", t: "Municípios", num: 1, sort: function (r) { return r.munL.length; }, r: function (r) { return int.format(r.munL.length); } },
+      { k: "ultima", t: "Última vitória", r: function (r) { return dataBR(r.ultima); } },
+      { k: "sede", t: "Sede" },
+      { k: "outros", t: "Adesão / consórcio", num: 1, sort: function (r) { return r.adesoes + r.consorcios; }, r: function (r) { return r.adesoes + " / " + r.consorcios; } },
+    ], rk.map(function (r, i) { r.pos = i + 1; return r; }).filter(fr), { ordem: "pos", dir: 1, n: 25, onClick: abreEmpresa });
+
+    // editais
+    var fe = busca("busca-edital", ["orgao", "municipio", "objeto", "uf"]);
+    tabela("edital-tab", [
+      { k: "encerramento", t: "Data-limite", r: function (r) {
+        var d = diasAte(r.encerramento);
+        return el("span", null, [dataBR(r.encerramento, true), d != null ? el("br") : null,
+          d != null ? el("span", { cls: "tag " + (d <= 7 ? "urg" : "ok"), text: d <= 0 ? "hoje" : d === 1 ? "amanhã" : "em " + d + " dias" }) : null]); } },
+      { k: "orgao", t: "Órgão", cls: "nome", r: function (r) { return el("span", null, [r.orgao, r.novo && !D.primeira ? el("span", { cls: "tag novo", text: "novo", style: "margin-left:6px" }) : null]); } },
+      { k: "municipio", t: "Município/UF", r: function (r) { return r.municipio + "/" + r.uf; } },
+      { k: "modalidade", t: "Modalidade" },
+      { k: "objeto", t: "Objeto", cls: "obj" },
+      { k: "valor", t: "Valor estimado", num: 1, r: function (r) { return r.sigiloso ? "sigiloso" : r.valor ? brl.format(r.valor) : "—"; } },
+      { k: "link", t: "", r: function (r) { return aLink(r.link); } },
+    ], eds.filter(fe), { ordem: "encerramento", dir: 1, n: 50, vazio: "Nenhum edital aberto com estes filtros." });
+
+    // contratações
+    var fc = busca("busca-contr", ["nome", "cnpj", "orgao", "municipio", "objeto"]);
+    tabela("contr-tab", colsContr(true), vs.filter(fc), { ordem: "data", dir: -1, n: 25, onClick: abreContratacao });
+  }
+
+  ["busca-rank", "busca-edital", "busca-contr"].forEach(function (id) {
+    var t; document.getElementById(id).addEventListener("input", function () { clearTimeout(t); t = setTimeout(tudo, 200); });
+  });
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { var vs = D.vitorias.filter(passa); grafMes(vs); grafUF(vs); grafCanal(vs); }, 150); });
+
+  var R = D.resumo;
+  document.getElementById("subtitulo").textContent = "Vitórias com resultado entre " + dataBR(R.corte) + " e " + dataBR(R.hoje) + " · rodada " + R.rodada;
+  document.getElementById("geracao").textContent = "Gerado em " + dataBR(R.gerado, true);
+  if (R.paginas_perdidas && R.paginas_perdidas !== "nenhuma") {
+    document.getElementById("banner").appendChild(el("p", { cls: "pn-banner", text: "Atenção: a busca do PNCP falhou em algumas páginas nesta rodada (" + R.paginas_perdidas + "). Os números podem estar um pouco abaixo do real." }));
+  }
+  document.getElementById("rodape").textContent = "Fonte: PNCP (busca, itens e resultados) e BrasilAPI (contatos e sócios). Termos: " + R.termos + "." +
+    (R.chamadas_pncp ? " " + int.format(R.chamadas_pncp) + " chamadas ao PNCP, " + int.format(R.falhas_pncp || 0) + " falhas após novas tentativas." : "");
+  if (D.xlsx && D.xlsx.b64) {
+    var bx = document.getElementById("baixar-xlsx");
+    bx.hidden = false;
+    bx.addEventListener("click", function () {
+      var bin = atob(D.xlsx.b64), u8 = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([u8], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      var a = el("a", { href: url, download: D.xlsx.nome }); document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    });
+  }
+  tudo();
+}
+
+// ---------- abertura: dados diretos (arquivo local) ou cifrados com senha (site)
+(function () {
+  "use strict";
+  var bruto = document.getElementById("dados").textContent.trim();
+  if (bruto && bruto.indexOf("__DADOS__") < 0) { iniciarPainel(JSON.parse(bruto)); return; }
+  var pac = JSON.parse(document.getElementById("cifrado").textContent);
+  var conteudo = document.getElementById("conteudo"), trava = document.getElementById("trava");
+  var form = document.getElementById("trava-form"), campo = document.getElementById("trava-senha");
+  var erro = document.getElementById("trava-erro"), btn = document.getElementById("trava-btn");
+  var lembrar = document.getElementById("trava-lembrar");
+  var CHAVE_LS = "painel-integradoras:" + pac.salt;
+  conteudo.hidden = true;
+  function b64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function deB64(u8) { var s = ""; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); }
+  function chaveDaSenha(senha) {
+    return crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]).then(function (km) {
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(pac.salt), iterations: pac.iter, hash: "SHA-256" },
+        km, { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+    });
+  }
+  function abrir(chave) {
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(pac.iv) }, chave, b64(pac.ct)).then(function (pt) {
+      var fluxo = new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"));
+      return new Response(fluxo).text();
+    }).then(function (txt) {
+      trava.hidden = true; conteudo.hidden = false;
+      iniciarPainel(JSON.parse(txt));
+    });
+  }
+  // chave lembrada neste navegador (a senha em si nunca é guardada)
+  var salva = null;
+  try { salva = localStorage.getItem(CHAVE_LS); } catch (e) {}
+  var inicio = salva
+    ? crypto.subtle.importKey("raw", b64(salva), { name: "AES-GCM" }, false, ["decrypt"]).then(abrir)
+    : Promise.reject();
+  inicio.catch(function () {
+    try { if (salva) localStorage.removeItem(CHAVE_LS); } catch (e) {}
+    trava.hidden = false; campo.focus();
+  });
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    erro.textContent = ""; btn.disabled = true; btn.textContent = "Abrindo…";
+    var chave;
+    chaveDaSenha(campo.value).then(function (k) { chave = k; return abrir(k); }).then(function () {
+      if (lembrar.checked) {
+        crypto.subtle.exportKey("raw", chave).then(function (raw) {
+          try { localStorage.setItem(CHAVE_LS, deB64(new Uint8Array(raw))); } catch (e) {}
+        });
+      }
+    }).catch(function () {
+      erro.textContent = "Senha incorreta.";
+      btn.disabled = false; btn.textContent = "Abrir painel"; campo.select();
+    });
+  });
+})();
+</script>
+</body>
+</html>
