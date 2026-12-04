@@ -132,6 +132,44 @@ body { margin: 0; }
 .pn-lock .lembrar { display: flex; gap: 8px; align-items: center; margin: 12px 0 18px; font-size: 13px; color: var(--text-2); }
 .pn-lock .pn-btn { width: 100%; padding: 11px; }
 .pn-lock .erro { color: var(--warn-text); font-size: 13px; min-height: 1.4em; margin: 10px 0 0; }
+.pn-abas { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 4px 0 0; }
+.pn-abas button { font: inherit; font-weight: 500; background: transparent; border: 0; border-bottom: 3px solid transparent;
+  color: var(--text-2); padding: 10px 14px; cursor: pointer; margin-bottom: -1px; }
+.pn-abas button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.pn-abas button .cont { font-size: 11.5px; background: var(--accent-tint); color: var(--accent); border-radius: 999px; padding: 1px 7px; margin-left: 6px; }
+.pn-funil { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.pn-funil button { font: inherit; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 12px; cursor: pointer; color: var(--text); min-width: 120px; }
+.pn-funil button .n { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pn-funil button .t { font-size: 12px; color: var(--text-2); }
+.pn-funil button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-tint); }
+.pn-crm-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--text-2); }
+.pn-crm-bar input[type="text"] { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; width: 180px; }
+.pn-crm-bar label { display: inline-flex; gap: 6px; align-items: center; }
+.pn .tag.st0 { border: 1px solid var(--line); color: var(--text-2); }
+.pn .tag.st1 { background: var(--accent-tint); color: var(--accent); }
+.pn .tag.st2 { background: var(--accent); color: var(--on-accent); }
+.pn .tag.st3 { background: var(--warn-bg); color: var(--warn-text); }
+.pn .btn2 { font: inherit; font-size: 12.5px; background: var(--surface); color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.pn .btn2:hover { background: var(--accent-tint); }
+.pn .btn2:disabled { opacity: .6; cursor: wait; }
+.pn-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 16px; margin: 8px 0 12px; }
+.pn-form label { display: block; font-size: 12px; color: var(--text-3); margin-bottom: 4px; }
+.pn-form input, .pn-form select, .pn-form textarea, .pn-reg textarea, .pn-reg select { width: 100%; font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.pn-form textarea, .pn-reg textarea { min-height: 64px; resize: vertical; }
+.pn-form .larga { grid-column: 1 / -1; }
+.pn-reg { display: grid; grid-template-columns: 180px 1fr auto; gap: 10px; align-items: start; margin: 8px 0 14px; }
+@media (max-width: 640px) { .pn-reg { grid-template-columns: 1fr; } }
+.pn-hist { list-style: none; padding: 0; margin: 0; }
+.pn-hist li { border-left: 2px solid var(--line); padding: 2px 0 10px 12px; position: relative; }
+.pn-hist li::before { content: ""; position: absolute; left: -5px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.pn-hist .q { font-size: 12px; color: var(--text-3); }
+.pn-hist .x { white-space: pre-wrap; }
+.pn-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--head-bg); color: var(--head-text);
+  border-radius: 10px; padding: 10px 16px; font-size: 13px; z-index: 60; box-shadow: 0 6px 24px rgba(0,0,0,.25); max-width: 90vw; }
+.pn-toast.erro { background: var(--warn-text); color: #fff; }
+.pn .fresco { font-size: 12px; color: var(--text-3); }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -163,6 +201,10 @@ body { margin: 0; }
     </div>
   </div>
 
+  <nav class="pn-abas" role="tablist" aria-label="Seções">
+    <button type="button" role="tab" id="tab-painel" aria-selected="true" aria-controls="aba-painel">Painel</button>
+    <button type="button" role="tab" id="tab-crm" aria-selected="false" aria-controls="aba-crm">CRM de integradoras<span class="cont" id="crm-cont" hidden></span></button>
+  </nav>
   <div class="pn-filters" role="toolbar" aria-label="Filtros">
     <div class="pn-seg" id="filtro-seg" role="group" aria-label="Segmento">
       <button type="button" data-v="" aria-pressed="true">Todos</button>
@@ -171,6 +213,7 @@ body { margin: 0; }
     </div>
     <select id="filtro-uf" aria-label="Estado"><option value="">Todos os estados</option></select>
   </div>
+  <div id="aba-painel" role="tabpanel" aria-labelledby="tab-painel">
   <div id="banner"></div>
 
   <div class="pn-kpis" id="kpis"></div>
@@ -220,6 +263,25 @@ body { margin: 0; }
     <div class="pn-tablewrap" id="contr-tab"></div>
   </div>
 
+  </div>
+
+  <div id="aba-crm" role="tabpanel" aria-labelledby="tab-crm" hidden>
+    <div class="pn-card pn-sec">
+      <div class="pn-sec-h">
+        <div><h2>CRM de integradoras</h2><p class="pn-note" id="crm-modo"></p></div>
+        <button class="btn2" type="button" id="crm-csv">Exportar CSV</button>
+      </div>
+      <div class="pn-crm-bar">
+        <label>Seu nome <input type="text" id="crm-nome" placeholder="para assinar as anotações" autocomplete="name"></label>
+        <label><input type="checkbox" id="crm-atrasados"> Só próximo passo vencido ou de hoje</label>
+        <label><input type="checkbox" id="crm-trabalhados"> Só quem já foi contatado</label>
+        <span id="crm-sinc"></span>
+      </div>
+      <div class="pn-funil" id="crm-funil" role="group" aria-label="Etapas do funil"></div>
+      <div class="pn-tablewrap" id="crm-tab"></div>
+    </div>
+  </div>
+
   <p class="pn-foot" id="rodape"></p>
 </div>
 
@@ -229,6 +291,7 @@ body { margin: 0; }
   <div class="pn-dlg-b" id="dlg-corpo"></div>
 </dialog>
 <div class="pn-tip" id="tip" role="tooltip"></div>
+<div class="pn-toast" id="toast" role="status" hidden></div>
 </div>
 
 <script id="dados" type="application/json">/*__DADOS__*/</script>
@@ -426,7 +489,7 @@ function iniciarPainel(D) {
         var b = el("button", { cls: "more", type: "button", text: "Mostrar mais (" + int.format(ls.length - estado.n) + " restantes)" });
         b.addEventListener("click", function () { estado.n += 50; desenha(); });
         cont.appendChild(b);
-      } else if (ls.length) cont.appendChild(el("p", { cls: "pn-note", text: int.format(ls.length) + " linhas" + (ativos ? " (de " + int.format(linhas.length) + ")" : "") }));
+      } else if (ls.length) cont.appendChild(el("p", { cls: "pn-note", text: int.format(ls.length) + (ls.length === 1 ? " linha" : " linhas") + (ativos ? " (de " + int.format(linhas.length) + ")" : "") }));
     }
     desenha();
   }
@@ -528,16 +591,14 @@ function iniciarPainel(D) {
     document.getElementById("dlg-titulo").textContent = c.razao || e.nome;
     document.getElementById("dlg-sub").textContent = e.cnpj + (c.fantasia ? " · " + c.fantasia : "") + (c.situacao ? " · " + c.situacao : "");
     var corpo = document.getElementById("dlg-corpo"); corpo.replaceChildren();
-    var lista = c.emails || (c.email ? [{ email: c.email, tipo: "" }] : []);
-    var mail = lista.length ? el("span", null, lista.map(function (m, i) {
-      return el("span", { style: "display:block" + (i ? ";margin-top:4px" : "") }, [
-        el("a", { href: "mailto:" + m.email, text: m.email }),
-        m.tipo ? el("span", { cls: "tag " + (m.tipo === "empresa" ? "ok" : "novo"), text: m.tipo, style: "margin-left:6px" }) : null]);
-    })) : null;
+    var mail = blocoEmails(e.cnpj, function () { abreEmpresa(e); });
+    var irCRM = el("button", { cls: "btn2", type: "button", text: "Abrir no CRM", style: "margin-left:8px" });
+    irCRM.addEventListener("click", function () { abreCRM(e); });
+    var etapa = el("span", null, [tagEtapa(registroDe(e.cnpj).status), irCRM]);
     corpo.appendChild(el("div", { cls: "pn-facts" }, [
       fato("Contratações vencidas (licitação)", int.format(e.vitorias)), fato("Valor homologado", brl.format(e.valor)),
       fato("Última vitória", dataBR(e.ultima)), fato("Adesões / consórcios (à parte)", e.adesoes + " / " + e.consorcios),
-      fato("Telefone", c.telefone), fato("E-mail", mail), fato("Município-sede", c.sede),
+      fato("Etapa no CRM", etapa), fato("Telefone", c.telefone), fato("E-mail", mail), fato("Município-sede", c.sede),
       fato("Porte (Receita · PNCP)", (c.porte || "—") + " · " + (e.porte || "—")),
       fato("Atividade principal", c.cnae), fato("Estados onde venceu", e.ufsL.join(", ")),
     ]));
@@ -588,10 +649,290 @@ function iniciarPainel(D) {
     ]);
   }
 
+  // ---------- CRM e e-mails renovados (Supabase compartilhado, ou só neste navegador)
+  var ETAPAS = ["Não contatado", "Contatado", "Em conversa", "Reunião marcada", "Proposta enviada", "Parceiro fechado", "Sem interesse"];
+  var CANAIS = ["E-mail", "Telefone", "WhatsApp", "Reunião", "LinkedIn", "Outro"];
+  var AVISO = D.email_aviso_dias || 90;
+  var ultimoRk = [];
+  function dig(c) { return String(c || "").replace(/\D/g, ""); }
+  function tagEtapa(s) {
+    s = s || ETAPAS[0];
+    var k = s === ETAPAS[0] ? "st0" : s === "Parceiro fechado" ? "st2" : s === "Sem interesse" ? "st3" : "st1";
+    return el("span", { cls: "tag " + k, text: s });
+  }
+  var toastT;
+  function aviso(msg, erro) {
+    var t = document.getElementById("toast");
+    t.textContent = msg; t.className = "pn-toast" + (erro ? " erro" : ""); t.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, erro ? 7000 : 2600);
+  }
+  function hojeISO() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }
+  function diasDesde(s) { if (!s) return null; return Math.floor((new Date(hojeISO() + "T00:00:00") - new Date(s.slice(0, 10) + "T00:00:00")) / 864e5); }
+
+  var CRM = (function () {
+    var cfg = D.crm && D.crm.url && D.crm.chave ? D.crm : null;
+    var LS = "crm-integradoras-v1";
+    var st = { reg: {}, renov: {}, hist: {}, sinc: null };
+    function local() { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }
+    function gravaLocal() { try { localStorage.setItem(LS, JSON.stringify({ reg: st.reg, renov: st.renov, hist: st.hist })); } catch (e) {} }
+    function sb(caminho, opt) {
+      opt = opt || {};
+      var h = { apikey: cfg.chave, "Content-Type": "application/json" };
+      if (cfg.chave.indexOf("eyJ") === 0) h.Authorization = "Bearer " + cfg.chave;
+      if (opt.prefer) h.Prefer = opt.prefer;
+      return fetch(cfg.url + "/rest/v1/" + caminho, { method: opt.method || "GET", headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined })
+        .then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error("HTTP " + r.status + " " + t.slice(0, 160)); });
+          return r.status === 204 ? null : r.json();
+        });
+    }
+    function indexa(lista) { var o = {}; (lista || []).forEach(function (x) { o[dig(x.cnpj)] = x; }); return o; }
+    function carregar() {
+      if (!cfg) { var l = local(); st.reg = l.reg || {}; st.renov = l.renov || {}; st.hist = l.hist || {}; st.sinc = new Date(); return Promise.resolve(); }
+      return Promise.all([sb("crm?select=*"), sb("emails_renovados?select=*")]).then(function (r) {
+        st.reg = indexa(r[0]); st.renov = indexa(r[1]); st.sinc = new Date();
+      });
+    }
+    function historico(cnpj) {
+      if (!cfg) return Promise.resolve((st.hist[cnpj] || []).slice().sort(function (a, b) { return a.quando < b.quando ? 1 : -1; }));
+      return sb("crm_historico?select=*&cnpj=eq." + cnpj + "&order=quando.desc&limit=200");
+    }
+    function salvar(cnpj, campos) {
+      var atual = st.reg[cnpj] || { cnpj: cnpj, status: ETAPAS[0] };
+      var novo = Object.assign({}, atual, campos, { cnpj: cnpj, atualizado_em: new Date().toISOString(), atualizado_por: meuNome() });
+      if (!cfg) { st.reg[cnpj] = novo; gravaLocal(); return Promise.resolve(novo); }
+      return sb("crm?on_conflict=cnpj", { method: "POST", prefer: "resolution=merge-duplicates,return=representation", body: [novo] })
+        .then(function (r) { st.reg[cnpj] = (r && r[0]) || novo; return st.reg[cnpj]; });
+    }
+    function registrar(cnpj, entrada) {
+      var x = Object.assign({ cnpj: cnpj, quem: meuNome(), quando: new Date().toISOString() }, entrada);
+      if (!cfg) { (st.hist[cnpj] = st.hist[cnpj] || []).push(x); gravaLocal(); return Promise.resolve(x); }
+      return sb("crm_historico", { method: "POST", prefer: "return=minimal", body: [x] });
+    }
+    function renovar(cnpj, emails, fonte) {
+      var x = { cnpj: cnpj, emails: emails, fonte: fonte, consultado_em: new Date().toISOString(), consultado_por: meuNome() };
+      if (!cfg) { st.renov[cnpj] = x; gravaLocal(); return Promise.resolve(x); }
+      return sb("emails_renovados?on_conflict=cnpj", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: [x] })
+        .then(function () { st.renov[cnpj] = x; return x; });
+    }
+    return { compartilhado: !!cfg, st: st, carregar: carregar, historico: historico, salvar: salvar, registrar: registrar, renovar: renovar };
+  })();
+  function meuNome() { try { return localStorage.getItem("crm-nome") || ""; } catch (e) { return ""; } }
+  function registroDe(c) { return CRM.st.reg[dig(c)] || { status: ETAPAS[0] }; }
+
+  // e-mails: o da rodada ou o renovado no painel, o que for mais recente
+  function emailsDe(c) {
+    var e = D.empresas[c] || {}, r = CRM.st.renov[dig(c)];
+    var base = { lista: e.emails || (e.email ? e.email.split("; ").map(function (m) { return { email: m, tipo: "" }; }) : []), em: e.emails_em || "" };
+    if (r && (!base.em || (r.consultado_em || "").slice(0, 10) >= base.em)) base = { lista: r.emails || [], em: (r.consultado_em || "").slice(0, 10), renovado: true };
+    base.lista = base.lista.filter(function (m) { return /^[^\s<>"'@]+@[^\s<>"'@]+\.[^\s<>"'@]+$/.test(m.email || ""); });
+    base.idade = diasDesde(base.em);
+    base.vencido = !base.em || base.idade > AVISO;
+    return base;
+  }
+  var GRATIS = /@(gmail|hotmail|outlook|live|yahoo|bol|uol|terra|ig|icloud|msn)\./, CONTADOR = /contab|contador|escritorio|assessoria|consultoria/;
+  function tipoEmail(m, dono) { return CONTADOR.test(m) ? "provável contador" : (dono === "PERSONAL" || GRATIS.test(m)) ? "pessoal" : "empresa"; }
+  function pesquisaEmails(cnpj) {
+    function lim(lista) {
+      var out = [];
+      lista.forEach(function (x) { var m = (x[0] || "").trim().toLowerCase(); if (m.indexOf("@") > 0 && !out.some(function (o) { return o.email === m; })) out.push({ email: m, tipo: tipoEmail(m, x[1]) }); });
+      return out;
+    }
+    function busca(u) { return fetch(u, { headers: { Accept: "application/json" } }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+    return busca("https://open.cnpja.com/office/" + cnpj).then(function (d) {
+      return { emails: lim((d.emails || []).map(function (x) { return [x.address, x.ownership]; })), fonte: "CNPJá" };
+    }).catch(function () {
+      return busca("https://publica.cnpj.ws/cnpj/" + cnpj).then(function (d) {
+        return { emails: lim([[(d.estabelecimento || {}).email, null]]), fonte: "CNPJ.ws" };
+      });
+    });
+  }
+  function renovarEmail(c, botao, depois) {
+    botao.disabled = true; botao.textContent = "Pesquisando…";
+    pesquisaEmails(dig(c)).then(function (r) { return CRM.renovar(dig(c), r.emails, r.fonte).then(function () { return r; }); })
+      .then(function (r) {
+        aviso(r.emails.length ? "E-mail atualizado (" + r.fonte + ")." : "Pesquisa feita: a Receita não tem e-mail para este CNPJ.");
+        if (depois) depois(); crmRender(); tudoTabelas();
+      })
+      .catch(function (e) { botao.disabled = false; botao.textContent = "Renovar pesquisa desse fornecedor"; aviso("Não consegui pesquisar agora (" + e.message + "). As fontes gratuitas limitam consultas por minuto: tente de novo em 1 minuto.", true); });
+  }
+  // bloco de e-mails com data da pesquisa, aviso de 90 dias e botão de renovar
+  function blocoEmails(c, depois) {
+    var x = emailsDe(c);
+    var kids = x.lista.map(function (m, i) {
+      return el("span", { style: "display:block" + (i ? ";margin-top:4px" : "") }, [
+        el("a", { href: "mailto:" + m.email, text: m.email }),
+        m.tipo ? el("span", { cls: "tag " + (m.tipo === "empresa" ? "ok" : "novo"), text: m.tipo, style: "margin-left:6px" }) : null]);
+    });
+    if (!x.lista.length) kids.push(el("span", { cls: "muted", text: x.em ? "Receita sem e-mail para este CNPJ" : "Ainda não pesquisado" }));
+    kids.push(el("span", { cls: "fresco", style: "display:block;margin-top:4px" }, [
+      x.em ? "Pesquisado em " + dataBR(x.em) + (x.renovado ? " (renovado no painel)" : "") : null,
+      x.vencido && x.em ? el("span", { cls: "tag urg", text: "há " + x.idade + " dias", style: "margin-left:6px" }) : null]));
+    if (x.vencido) {
+      var b = el("button", { cls: "btn2", type: "button", text: "Renovar pesquisa desse fornecedor", style: "margin-top:6px" });
+      b.addEventListener("click", function (ev) { ev.stopPropagation(); renovarEmail(c, b, depois); });
+      kids.push(b);
+    }
+    return el("span", null, kids);
+  }
+  function celulaEmail(c) {
+    var x = emailsDe(c), m = x.lista[0];
+    return el("span", null, [
+      m ? el("a", { href: "mailto:" + m.email, text: m.email + (x.lista.length > 1 ? " +" + (x.lista.length - 1) : "") }) : el("span", { cls: "muted", text: "—" }),
+      x.vencido && x.em ? el("span", { cls: "tag urg", text: "+" + AVISO + "d", title: "E-mail pesquisado há " + x.idade + " dias", style: "margin-left:6px" }) : null]);
+  }
+
+  // ---------- tela do CRM
+  var crmSt = { etapa: "" };
+  function linhasCRM() {
+    return ultimoRk.map(function (e) {
+      var r = registroDe(e.cnpj), c = D.empresas[e.cnpj] || {};
+      return { cnpj: e.cnpj, razao: e.razao, sede: e.sede || c.sede || "", ufs: e.ufsL.join(", "), vitorias: e.vitorias, valor: e.valor, telefone: c.telefone || "",
+        status: r.status || ETAPAS[0], ordem: ETAPAS.indexOf(r.status || ETAPAS[0]), responsavel: r.responsavel || "", proximo: r.proximo_passo || "", data_proximo: r.data_proximo || "",
+        atualizado: r.atualizado_em || "", por: r.atualizado_por || "", email: (emailsDe(e.cnpj).lista[0] || {}).email || "", emp: e };
+    });
+  }
+  function crmRender() {
+    var box = document.getElementById("crm-tab");
+    if (!box) return;
+    var todas = linhasCRM(), hj = hojeISO();
+    var trab = todas.filter(function (r) { return r.ordem > 0; }).length;
+    var cont = document.getElementById("crm-cont"); cont.hidden = !trab; cont.textContent = int.format(trab);
+    var funil = document.getElementById("crm-funil"); funil.replaceChildren();
+    ETAPAS.forEach(function (s) {
+      var n = todas.filter(function (r) { return r.status === s; }).length;
+      var b = el("button", { type: "button", "aria-pressed": crmSt.etapa === s ? "true" : "false" }, [el("span", { cls: "n", text: int.format(n) }), el("span", { cls: "t", text: s })]);
+      b.addEventListener("click", function () { crmSt.etapa = crmSt.etapa === s ? "" : s; crmRender(); });
+      funil.appendChild(b);
+    });
+    var atras = document.getElementById("crm-atrasados").checked, soTrab = document.getElementById("crm-trabalhados").checked;
+    var ls = todas.filter(function (r) {
+      return (!crmSt.etapa || r.status === crmSt.etapa) && (!atras || (r.data_proximo && r.data_proximo <= hj)) && (!soTrab || r.ordem > 0);
+    });
+    tabela("crm-tab", [
+      { k: "razao", t: "Integradora", cls: "nome", f: "texto", fv: function (r) { return r.razao + " " + r.cnpj; } },
+      { k: "status", t: "Etapa", f: "lista", sort: function (r) { return r.ordem; }, r: function (r) { return tagEtapa(r.status); } },
+      { k: "responsavel", t: "Responsável", f: "lista" },
+      { k: "proximo", t: "Próximo passo", f: "texto", sort: function (r) { return r.data_proximo || null; }, r: function (r) {
+        if (!r.proximo && !r.data_proximo) return null;
+        var late = r.data_proximo && r.data_proximo <= hj;
+        return el("span", null, [r.proximo, r.data_proximo ? el("span", { cls: "tag " + (late ? "urg" : "ok"), text: dataBR(r.data_proximo), style: "margin-left:6px" }) : null]); } },
+      { k: "sede", t: "Sede", f: "texto" },
+      { k: "email", t: "E-mail", r: function (r) { return celulaEmail(r.cnpj); } },
+      { k: "telefone", t: "Telefone", cls: "nw" },
+      { k: "vitorias", t: "Vitórias", num: 1 },
+      { k: "valor", t: "Valor homologado", num: 1, r: function (r) { return brl.format(r.valor); } },
+      { k: "atualizado", t: "Atualizado", r: function (r) { return r.atualizado ? dataBR(r.atualizado.slice(0, 10)) + (r.por ? " · " + r.por : "") : null; } },
+    ], ls, { ordem: "vitorias", n: 50, vazio: "Nenhuma integradora nesta etapa com estes filtros.", onClick: function (r) { abreCRM(r.emp); } });
+    var s = CRM.st.sinc;
+    document.getElementById("crm-sinc").textContent = s ? "Atualizado às " + String(s.getHours()).padStart(2, "0") + ":" + String(s.getMinutes()).padStart(2, "0") : "";
+  }
+  function abreCRM(e) {
+    var c = D.empresas[e.cnpj] || {}, cn = dig(e.cnpj), reg = registroDe(e.cnpj);
+    document.getElementById("dlg-titulo").textContent = c.razao || e.razao || e.nome;
+    document.getElementById("dlg-sub").textContent = e.cnpj + (c.sede ? " · " + c.sede : "") + " · " + int.format(e.vitorias) + " vitórias · " + brl.format(e.valor);
+    var corpo = document.getElementById("dlg-corpo"); corpo.replaceChildren();
+    corpo.appendChild(el("div", { cls: "pn-facts" }, [
+      fato("Telefone", c.telefone), fato("E-mail", blocoEmails(e.cnpj, function () { abreCRM(e); })),
+      fato("Sócios", (c.socios || []).slice(0, 3).join(" · ") || null),
+      fato("Estados onde venceu", e.ufsL.join(", ")),
+    ]));
+    var ver = el("button", { cls: "btn2", type: "button", text: "Ver vitórias e contratações" });
+    ver.addEventListener("click", function () { abreEmpresa(e); });
+    corpo.appendChild(ver);
+
+    corpo.appendChild(el("h2", { text: "Acompanhamento", style: "margin-top:18px" }));
+    var sel = el("select", { id: "crm-f-status" }, ETAPAS.map(function (s) { return el("option", { value: s, text: s }); })); sel.value = reg.status || ETAPAS[0];
+    var nomes = {}; Object.keys(CRM.st.reg).forEach(function (k) { var n = CRM.st.reg[k].responsavel; if (n) nomes[n] = 1; }); if (meuNome()) nomes[meuNome()] = 1;
+    var dl = el("datalist", { id: "crm-nomes" }, Object.keys(nomes).sort().map(function (n) { return el("option", { value: n }); }));
+    var resp = el("input", { type: "text", id: "crm-f-resp", list: "crm-nomes" }); resp.value = reg.responsavel || "";
+    var prox = el("input", { type: "text", id: "crm-f-prox", placeholder: "ex.: enviar apresentação" }); prox.value = reg.proximo_passo || "";
+    var data = el("input", { type: "date", id: "crm-f-data" }); data.value = reg.data_proximo || "";
+    var notas = el("textarea", { id: "crm-f-notas", placeholder: "Quem é o contato, o que ficou combinado…" }); notas.value = reg.notas || "";
+    function campo(rot, ctl, larga) { return el("div", larga ? { cls: "larga" } : null, [el("label", { for: ctl.id, text: rot }), ctl]); }
+    corpo.appendChild(el("div", { cls: "pn-form" }, [campo("Etapa", sel), campo("Responsável", resp), dl, campo("Próximo passo", prox), campo("Data do próximo passo", data), campo("Anotações", notas, true)]));
+    var salvar = el("button", { cls: "pn-btn", type: "button", text: "Salvar" });
+    salvar.addEventListener("click", function () {
+      var antes = reg.status || ETAPAS[0];
+      salvar.disabled = true;
+      if (!meuNome() && resp.value) try { localStorage.setItem("crm-nome", resp.value.trim()); document.getElementById("crm-nome").value = resp.value.trim(); } catch (x) {}
+      CRM.salvar(cn, { razao: c.razao || e.razao, status: sel.value, responsavel: resp.value.trim() || null, proximo_passo: prox.value.trim() || null, data_proximo: data.value || null, notas: notas.value.trim() || null })
+        .then(function () { return sel.value !== antes ? CRM.registrar(cn, { canal: "Etapa", status: sel.value, nota: antes + " → " + sel.value }) : null; })
+        .then(function () { aviso("Salvo."); crmRender(); abreCRM(e); })
+        .catch(function (x) { salvar.disabled = false; aviso("Não consegui salvar (" + x.message + ").", true); });
+    });
+    corpo.appendChild(salvar);
+
+    corpo.appendChild(el("h2", { text: "Registrar contato", style: "margin-top:20px" }));
+    var canal = el("select", { "aria-label": "Canal" }, CANAIS.map(function (s) { return el("option", { value: s, text: s }); }));
+    var nota = el("textarea", { "aria-label": "O que aconteceu", placeholder: "O que aconteceu neste contato" });
+    var reg2 = el("button", { cls: "btn2", type: "button", text: "Registrar" });
+    reg2.addEventListener("click", function () {
+      if (!nota.value.trim()) { nota.focus(); return; }
+      reg2.disabled = true;
+      var passos = [CRM.registrar(cn, { canal: canal.value, status: registroDe(e.cnpj).status, nota: nota.value.trim() })];
+      if ((registroDe(e.cnpj).status || ETAPAS[0]) === ETAPAS[0]) passos.push(CRM.salvar(cn, { razao: c.razao || e.razao, status: "Contatado" }));
+      Promise.all(passos).then(function () { aviso("Contato registrado."); crmRender(); abreCRM(e); })
+        .catch(function (x) { reg2.disabled = false; aviso("Não consegui registrar (" + x.message + ").", true); });
+    });
+    corpo.appendChild(el("div", { cls: "pn-reg" }, [canal, nota, reg2]));
+
+    corpo.appendChild(el("h2", { text: "Histórico" }));
+    var hist = el("ul", { cls: "pn-hist" }, [el("li", { cls: "muted", text: "Carregando…" })]);
+    corpo.appendChild(hist);
+    CRM.historico(cn).then(function (lista) {
+      hist.replaceChildren();
+      if (!lista || !lista.length) { hist.appendChild(el("li", { cls: "muted", text: "Nenhum contato registrado ainda." })); return; }
+      lista.forEach(function (h) {
+        var dq = new Date(h.quando), q = isNaN(dq) ? "" : dq.toLocaleDateString("pt-BR") + " " + dq.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        hist.appendChild(el("li", null, [el("div", { cls: "q", text: q + " · " + (h.canal || "") + (h.quem ? " · " + h.quem : "") }), el("div", { cls: "x", text: h.nota || "" })]));
+      });
+    }).catch(function (x) { hist.replaceChildren(el("li", { cls: "muted", text: "Não consegui carregar o histórico (" + x.message + ")." })); });
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+  }
+
+  // abas, nome, exportação e sincronização
+  function mostraAba(qual) {
+    var crm = qual === "crm";
+    document.getElementById("aba-painel").hidden = crm; document.getElementById("aba-crm").hidden = !crm;
+    document.getElementById("tab-painel").setAttribute("aria-selected", crm ? "false" : "true");
+    document.getElementById("tab-crm").setAttribute("aria-selected", crm ? "true" : "false");
+    if (location.hash !== (crm ? "#crm" : "")) history.replaceState(null, "", crm ? "#crm" : location.pathname + location.search);
+    if (crm) crmRender();
+  }
+  document.getElementById("tab-painel").addEventListener("click", function () { mostraAba("painel"); });
+  document.getElementById("tab-crm").addEventListener("click", function () { mostraAba("crm"); });
+  var campoNome = document.getElementById("crm-nome"); campoNome.value = meuNome();
+  campoNome.addEventListener("change", function () { try { localStorage.setItem("crm-nome", campoNome.value.trim()); } catch (x) {} });
+  document.getElementById("crm-atrasados").addEventListener("change", crmRender);
+  document.getElementById("crm-trabalhados").addEventListener("change", crmRender);
+  document.getElementById("crm-modo").textContent = CRM.compartilhado
+    ? "Compartilhado com a equipe: o que você salva aqui aparece para todos que abrem o painel."
+    : "Salvo só neste navegador. Para compartilhar com a equipe, configure o Supabase (veja o README).";
+  document.getElementById("crm-csv").addEventListener("click", function () {
+    var cab = ["CNPJ", "Integradora", "Etapa", "Responsável", "Próximo passo", "Data", "Anotações", "E-mail", "Telefone", "Sede", "Vitórias", "Valor homologado", "Atualizado em", "Atualizado por"];
+    var q = function (v) { v = v == null ? "" : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var linhas = linhasCRM().map(function (r) { var g = registroDe(r.cnpj); return [r.cnpj, r.razao, r.status, r.responsavel, r.proximo, r.data_proximo, g.notas || "", emailsDe(r.cnpj).lista.map(function (m) { return m.email; }).join("; "), r.telefone, r.sede, r.vitorias, Math.round(r.valor), r.atualizado.slice(0, 10), r.por].map(q).join(";"); });
+    var url = URL.createObjectURL(new Blob(["﻿" + [cab.map(q).join(";")].concat(linhas).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    var a = el("a", { href: url, download: "CRM_integradoras_" + hojeISO() + ".csv" }); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  });
+  function sincroniza(silencioso) {
+    return CRM.carregar().then(function () { crmRender(); tudoTabelas(); })
+      .catch(function (x) { if (!silencioso) aviso("Não consegui ler o CRM compartilhado (" + x.message + ").", true); });
+  }
+  if (CRM.compartilhado) {
+    setInterval(function () { if (!document.hidden && !dlg.open) sincroniza(true); }, 120000);
+    window.addEventListener("focus", function () { if (!dlg.open) sincroniza(true); });
+  }
+  function tudoTabelas() { if (!document.getElementById("aba-painel").hidden) tudo(); }
+
   // ---------- render
   function tudo() {
     var vs = D.vitorias.filter(passa), eds = D.editais.filter(passa);
     var rk = ranking(vs);
+    ultimoRk = rk;
     var lic = vs.filter(function (v) { return v.canal === "Licitação"; });
     var valor = lic.reduce(function (s, v) { return s + (v.valor || 0); }, 0);
     var urg = eds.filter(function (e) { var d = diasAte(e.encerramento); return d != null && d <= 7; }).length;
@@ -643,9 +984,8 @@ function iniciarPainel(D) {
       { k: "mun", t: "Municípios", num: 1, sort: function (r) { return r.munL.length; }, r: function (r) { return int.format(r.munL.length); } },
       { k: "ultima", t: "Última vitória", r: function (r) { return dataBR(r.ultima); } },
       { k: "sede", t: "Sede" },
-      { k: "email", t: "E-mail", sort: function (r) { var c = D.empresas[r.cnpj] || {}; return c.email || null; },
-        r: function (r) { var c = D.empresas[r.cnpj] || {}, m = (c.emails || [])[0] || (c.email ? { email: c.email.split("; ")[0] } : null);
-          return m ? el("a", { href: "mailto:" + m.email, text: m.email + ((c.emails || []).length > 1 ? " +" + (c.emails.length - 1) : "") }) : null; } },
+      { k: "email", t: "E-mail", sort: function (r) { return (emailsDe(r.cnpj).lista[0] || {}).email || null; }, r: function (r) { return celulaEmail(r.cnpj); } },
+      { k: "crm", t: "CRM", sort: function (r) { return ETAPAS.indexOf(registroDe(r.cnpj).status || ETAPAS[0]); }, r: function (r) { return tagEtapa(registroDe(r.cnpj).status); } },
       { k: "outros", t: "Adesão / consórcio", num: 1, sort: function (r) { return r.adesoes + r.consorcios; }, r: function (r) { return r.adesoes + " / " + r.consorcios; } },
     ], rk.map(function (r, i) { r.pos = i + 1; return r; }).filter(fr), { ordem: "pos", dir: 1, n: 25, onClick: abreEmpresa });
 
@@ -667,6 +1007,7 @@ function iniciarPainel(D) {
     // contratações
     var fc = busca("busca-contr", ["nome", "cnpj", "orgao", "municipio", "objeto"]);
     tabela("contr-tab", colsContr(true), vs.filter(fc), { ordem: "data", dir: -1, n: 25, onClick: abreContratacao });
+    if (!document.getElementById("aba-crm").hidden) crmRender();
   }
 
   ["busca-rank", "busca-edital", "busca-contr"].forEach(function (id) {
@@ -680,7 +1021,7 @@ function iniciarPainel(D) {
   if (R.paginas_perdidas && R.paginas_perdidas !== "nenhuma") {
     document.getElementById("banner").appendChild(el("p", { cls: "pn-banner", text: "Atenção: a busca do PNCP falhou em algumas páginas nesta rodada (" + R.paginas_perdidas + "). Os números podem estar um pouco abaixo do real." }));
   }
-  document.getElementById("rodape").textContent = "Fonte: PNCP (busca, itens e resultados) e BrasilAPI (contatos e sócios). Termos: " + R.termos + "." +
+  document.getElementById("rodape").textContent = "Fonte: PNCP (busca, itens e resultados), BrasilAPI (telefone e sócios), CNPJá e CNPJ.ws (e-mails da Receita). Termos: " + R.termos + "." +
     (R.chamadas_pncp ? " " + int.format(R.chamadas_pncp) + " chamadas ao PNCP, " + int.format(R.falhas_pncp || 0) + " falhas após novas tentativas." : "");
   if (D.xlsx && D.xlsx.b64) {
     var bx = document.getElementById("baixar-xlsx");
@@ -694,6 +1035,8 @@ function iniciarPainel(D) {
     });
   }
   tudo();
+  mostraAba(location.hash === "#crm" ? "crm" : "painel");
+  sincroniza(false);
 }
 
 // ---------- abertura: dados diretos (arquivo local) ou cifrados com senha (site)

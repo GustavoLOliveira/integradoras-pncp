@@ -129,6 +129,8 @@ EMAIL_FONTES = {
     "CNPJ.ws": ("https://publica.cnpj.ws/cnpj/{}", 20.5),     # 3 consultas/min
 }
 EMAIL_MAX_MINUTOS = 150   # teto por rodada; o que sobrar fica para a semana seguinte
+# E-mails ficam guardados sem prazo. Depois disto o painel avisa e oferece "Renovar pesquisa".
+EMAIL_AVISO_DIAS = 90
 
 PASTA = Path(__file__).resolve().parent
 DB_PATH = PASTA / "pncp.db"
@@ -634,11 +636,9 @@ def _grava_emails(db, lote):
 
 def busca_emails(db, cnpjs):
     """Consulta e-mails nas duas fontes ao mesmo tempo, na ordem do ranking. Nunca derruba a rodada."""
-    limite = (datetime.now() - timedelta(days=BRASILAPI_CACHE_DIAS)).isoformat()
     falta = [c for c in cnpjs
-             if not db.execute("SELECT 1 FROM emails WHERE cnpj=? AND ok=1 AND consultado_em>=?",
-                               (c, limite)).fetchone()]
-    log.info("== E-mails (CNPJá + CNPJ.ws): %d CNPJs, %d a consultar (resto em cache)", len(cnpjs), len(falta))
+             if not db.execute("SELECT 1 FROM emails WHERE cnpj=? AND ok=1", (c,)).fetchone()]
+    log.info("== E-mails (CNPJá + CNPJ.ws): %d CNPJs, %d a consultar (resto já guardado)", len(cnpjs), len(falta))
     cont = {"consultas": 0, "falhas": 0, "pendentes": 0}
     if not falta:
         return cont
@@ -679,11 +679,66 @@ def busca_emails(db, cnpjs):
     return cont
 
 
+def supabase_config():
+    """URL e chave pública do Supabase (segredos do GitHub ou arquivo .env local). Vazio = sem CRM compartilhado."""
+    env = {}
+    arq = PASTA / ".env"
+    if arq.exists():
+        for linha in arq.read_text(encoding="utf-8").splitlines():
+            if "=" in linha and not linha.lstrip().startswith("#"):
+                k, v = linha.split("=", 1)
+                env[k.strip()] = v.strip().strip('"').strip("'")
+    url = (os.environ.get("SUPABASE_URL") or env.get("SUPABASE_URL") or "").rstrip("/")
+    chave = os.environ.get("SUPABASE_KEY") or env.get("SUPABASE_KEY") or ""
+    return (url, chave) if url.startswith("https://") and chave else (None, None)
+
+
+def supabase_le(tabela):
+    """Lê uma tabela inteira do Supabase. Nunca derruba a rodada: em erro, devolve []."""
+    url, chave = supabase_config()
+    if not url:
+        return []
+    cab = {"apikey": chave, "Accept": "application/json"}
+    if chave.startswith("eyJ"):  # chave anon antiga (JWT)
+        cab["Authorization"] = f"Bearer {chave}"
+    out, ini = [], 0
+    try:
+        while True:
+            r = requests.get(f"{url}/rest/v1/{tabela}", params={"select": "*"},
+                             headers={**cab, "Range": f"{ini}-{ini + 999}"}, timeout=60)
+            if r.status_code not in (200, 206):
+                log.warning("Supabase %s: HTTP %s %s", tabela, r.status_code, r.text[:200])
+                return out
+            lote = r.json()
+            out += lote
+            if len(lote) < 1000:
+                return out
+            ini += 1000
+    except (requests.RequestException, ValueError) as e:
+        log.warning("Supabase %s indisponível: %s", tabela, e)
+        return out
+
+
 def junta_emails(db, empresas):
-    """Coloca os e-mails do cache dentro dos dados de cada empresa (campo 'emails')."""
-    for row in db.execute("SELECT cnpj, emails FROM emails WHERE ok=1"):
+    """Coloca os e-mails guardados dentro dos dados de cada empresa, com a data da pesquisa.
+    Renovações feitas pelo botão do painel (Supabase) entram aqui e ficam guardadas na base."""
+    renov = supabase_le("emails_renovados")
+    for x in renov:
+        c = re.sub(r"\D", "", x.get("cnpj") or "")
+        quando = (x.get("consultado_em") or "")[:19]
+        atual = db.execute("SELECT consultado_em FROM emails WHERE cnpj=?", (c,)).fetchone()
+        if len(c) == 14 and quando and (not atual or (atual["consultado_em"] or "") < quando):
+            db.execute("INSERT OR REPLACE INTO emails VALUES (?,?,?,?,1)",
+                       (c, json.dumps(x.get("emails") or [], ensure_ascii=False),
+                        (x.get("fonte") or "painel") + " (renovado no painel)", quando))
+    if renov:
+        db.commit()
+        log.info("Supabase: %d renovações de e-mail lidas.", len(renov))
+    for row in db.execute("SELECT cnpj, emails, consultado_em, fonte FROM emails WHERE ok=1"):
         if empresas.get(row["cnpj"]) is not None:
             empresas[row["cnpj"]]["emails"] = json.loads(row["emails"] or "[]")
+            empresas[row["cnpj"]]["emails_em"] = (row["consultado_em"] or "")[:10]
+            empresas[row["cnpj"]]["emails_fonte"] = row["fonte"]
     return empresas
 
 
@@ -797,27 +852,33 @@ def gera_excel(caminho, ranking, linhas, empresas, editais, rodada, primeira, re
              f"(licitação). Adesão a ata e consórcio intermunicipal contados à parte.")
 
     # 2. Contatos
+    crm = {re.sub(r"\D", "", x.get("cnpj") or ""): x for x in supabase_le("crm")}
     ct = []
     for e in ranking:
         emp = empresas.get(e["cnpj"])
+        cr = crm.get(e["cnpj"], {})
         if not emp:
-            ct.append([fmt_cnpj(e["cnpj"]), e["nome"], "", "", "", "", "", "", "", "", "", "BrasilAPI sem dados"])
+            ct.append([fmt_cnpj(e["cnpj"]), e["nome"], "", "", "", "", "", cr.get("status") or "Não contatado",
+                       cr.get("responsavel") or "", "", "", "", "", "", "BrasilAPI sem dados"])
             continue
         socios = "; ".join(f'{s.get("nome_socio")} ({s.get("qualificacao_socio")})' for s in emp.get("qsa") or [])
         fones = " / ".join(x for x in (fone(emp.get("ddd_telefone_1")), fone(emp.get("ddd_telefone_2"))) if x)
         mails = emails_de(emp)
         ct.append([fmt_cnpj(e["cnpj"]), emp.get("razao_social"), emp.get("nome_fantasia") or "", fones,
                    "; ".join(m["email"] for m in mails), "; ".join(sorted({m["tipo"] for m in mails})),
+                   d(emp.get("emails_em")), cr.get("status") or "Não contatado", cr.get("responsavel") or "",
                    f'{emp.get("municipio") or ""}/{emp.get("uf") or ""}',
                    socios, emp.get("descricao_situacao_cadastral") or "", emp.get("porte") or "",
                    emp.get("cnae_fiscal_descricao") or "", ""])
     aba(wb, "2. Contatos",
         [("CNPJ", None), ("Razão social", None), ("Nome fantasia", None), ("Telefone", None), ("E-mail", None),
-         ("Tipo do e-mail", None), ("Município-sede", None), ("Sócios", None), ("Situação", None), ("Porte", None), ("Atividade principal", None),
+         ("Tipo do e-mail", None), ("E-mail pesquisado em", DATA), ("Status no CRM", None), ("Responsável", None),
+         ("Município-sede", None), ("Sócios", None), ("Situação", None), ("Porte", None), ("Atividade principal", None),
          ("Obs.", None)],
-        ct, larguras=[20, 40, 25, 30, 36, 16, 24, 60, 10, 16, 40, 16],
+        ct, larguras=[20, 40, 25, 30, 36, 16, 14, 18, 16, 24, 60, 10, 16, 40, 16],
         nota="Fonte: BrasilAPI (Receita Federal); e-mails via CNPJá e CNPJ.ws (o e-mail cadastrado na Receita, "
-             f"às vezes é o do contador). Cache de {BRASILAPI_CACHE_DIAS} dias. Mesma ordem do ranking.")
+             f"às vezes é o do contador). E-mails ficam guardados; o painel avisa depois de {EMAIL_AVISO_DIAS} dias. "
+             "Status e responsável vêm do CRM do painel. Mesma ordem do ranking.")
 
     # 3. Editais abertos
     ed = []
@@ -995,7 +1056,7 @@ def gera_painel(caminho, linhas, empresas, editais, rodada, primeira, resumo, ch
             "razao": e.get("razao_social"), "fantasia": e.get("nome_fantasia") or "",
             "telefone": " / ".join(x for x in (fone(e.get("ddd_telefone_1")), fone(e.get("ddd_telefone_2"))) if x),
             "email": "; ".join(m["email"] for m in emails_de(e)),
-            "emails": emails_de(e), "sede": f'{e.get("municipio") or ""}/{e.get("uf") or ""}',
+            "emails": emails_de(e), "emails_em": e.get("emails_em") or "", "sede": f'{e.get("municipio") or ""}/{e.get("uf") or ""}',
             "socios": [f'{s.get("nome_socio")} ({s.get("qualificacao_socio")})' for s in e.get("qsa") or []],
             "situacao": e.get("descricao_situacao_cadastral") or "", "porte": e.get("porte") or "",
             "cnae": e.get("cnae_fiscal_descricao") or "",
@@ -1015,7 +1076,12 @@ def gera_painel(caminho, linhas, empresas, editais, rodada, primeira, resumo, ch
                    "paginas_perdidas": resumo.get("Páginas de busca perdidas (dados incompletos)", "nenhuma")},
         "vitorias": vit, "empresas": emp, "editais": eds,
         "fornecedores_novos": sorted({x["cnpj"] for x in vit if x["empresaNova"]}),
+        "email_aviso_dias": EMAIL_AVISO_DIAS,
     }
+    sb_url, sb_chave = supabase_config()
+    if sb_url:
+        # só vai dentro do painel: no site, isso fica cifrado junto com os dados
+        dados["crm"] = {"url": sb_url, "chave": sb_chave}
     js = json.dumps(dados, ensure_ascii=False).replace("<", "\\u003c")
     modelo = MODELO_PAINEL.read_text(encoding="utf-8")
     if senha:
